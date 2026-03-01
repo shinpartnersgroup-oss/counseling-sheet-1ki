@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1期生 カウンセリングシート管理</title>
+<style>
+  :root {
+    --megami: #e11d48;
+    --megami-bg: #fff1f2;
+    --megami-light: #fecdd3;
+    --om: #2563eb;
+    --om-bg: #eff6ff;
+    --om-light: #bfdbfe;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #1e293b;
+    --text-light: #64748b;
+    --border: #e2e8f0;
+    --sidebar-w: 330px;
+    --header-h: 64px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Header */
+  .header {
+    height: var(--header-h);
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    z-index: 100;
+    position: relative;
+  }
+  .header h1 { font-size: 17px; font-weight: 600; white-space: nowrap; }
+  .header-badges { display: flex; gap: 8px; }
+  .header-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .header-badge.megami { background: var(--megami); color: white; }
+  .header-badge.om { background: var(--om); color: white; }
+  .header-badge .num { font-weight: 700; }
+  .upload-btn {
+    margin-left: auto;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: white;
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: background 0.2s;
+  }
+  .upload-btn:hover { background: rgba(255,255,255,0.2); }
+
+  /* Layout */
+  .layout { display: flex; height: calc(100vh - var(--header-h)); }
+
+  /* Sidebar */
+  .sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    background: white;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-top {
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px;
+  }
+  .search-box { margin-bottom: 10px; }
+  .search-box input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-box input:focus { border-color: var(--om); }
+  .search-box input::placeholder { color: #94a3b8; }
+
+  .filter-tabs { display: flex; gap: 4px; }
+  .filter-tab {
+    flex: 1;
+    padding: 6px 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--text-light);
+  }
+  .filter-tab:hover { background: #f1f5f9; }
+  .filter-tab.active[data-filter="all"] { background: #334155; color: white; border-color: #334155; }
+  .filter-tab.active[data-filter="megami"] { background: var(--megami); color: white; border-color: var(--megami); }
+  .filter-tab.active[data-filter="om"] { background: var(--om); color: white; border-color: var(--om); }
+
+  .name-count {
+    padding: 8px 14px;
+    font-size: 12px;
+    color: var(--text-light);
+    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+  }
+  .name-list { flex: 1; overflow-y: auto; }
+
+  /* Group Section */
+  .group-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .group-header:hover { background: #f8fafc; }
+  .group-header .g-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  }
+  .group-header .g-name { flex: 1; }
+  .group-header .g-sub {
+    font-weight: 400;
+    color: var(--text-light);
+    font-size: 11px;
+  }
+  .group-header .g-count {
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .group-header .g-arrow {
+    font-size: 10px;
+    color: var(--text-light);
+    transition: transform 0.2s;
+  }
+  .group-header.collapsed .g-arrow { transform: rotate(-90deg); }
+  .group-items.hidden { display: none; }
+
+  .group-header.megami .g-dot { background: var(--megami); }
+  .group-header.megami .g-count { background: var(--megami-bg); color: var(--megami); }
+  .group-header.om .g-dot { background: var(--om); }
+  .group-header.om .g-count { background: var(--om-bg); color: var(--om); }
+
+  /* Name Item */
+  .name-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px 9px 20px;
+    cursor: pointer;
+    transition: all 0.12s;
+    border-left: 3px solid transparent;
+  }
+  .name-item:hover { background: #f1f5f9; }
+  .name-item.active.megami { background: var(--megami-bg); border-left-color: var(--megami); }
+  .name-item.active.om { background: var(--om-bg); border-left-color: var(--om); }
+  .name-item .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 13px;
+    flex-shrink: 0;
+  }
+  .name-item.megami .avatar { background: var(--megami-bg); color: var(--megami); }
+  .name-item.om .avatar { background: var(--om-bg); color: var(--om); }
+  .name-item .nm-info { flex: 1; min-width: 0; }
+  .name-item .nm-name {
+    font-size: 13px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .name-item .nm-sub {
+    font-size: 11px; color: var(--text-light);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .name-item .no-data-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #f1f5f9;
+    color: #94a3b8;
+    white-space: nowrap;
+  }
+
+  /* Main */
+  .main { flex: 1; overflow-y: auto; padding: 24px; }
+
+  /* Welcome */
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    text-align: center;
+    gap: 24px;
+  }
+  .welcome h2 { font-size: 22px; font-weight: 700; color: var(--text); }
+  .welcome p { font-size: 14px; color: var(--text-light); margin-top: -12px; }
+  .welcome-cards { display: flex; gap: 20px; margin-top: 8px; }
+  .welcome-card {
+    width: 220px;
+    padding: 28px 20px;
+    border-radius: 16px;
+    text-align: center;
+    transition: transform 0.2s;
+    cursor: pointer;
+  }
+  .welcome-card:hover { transform: translateY(-4px); }
+  .welcome-card.megami { background: var(--megami-bg); border: 2px solid var(--megami-light); }
+  .welcome-card.om { background: var(--om-bg); border: 2px solid var(--om-light); }
+  .wc-icon {
+    width: 48px; height: 48px; border-radius: 50%;
+    margin: 0 auto 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; color: white;
+  }
+  .welcome-card.megami .wc-icon { background: var(--megami); }
+  .welcome-card.om .wc-icon { background: var(--om); }
+  .wc-label { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  .welcome-card.megami .wc-label { color: var(--megami); }
+  .welcome-card.om .wc-label { color: var(--om); }
+  .wc-sub { font-size: 12px; color: var(--text-light); margin-bottom: 12px; }
+  .wc-count { font-size: 28px; font-weight: 800; }
+  .welcome-card.megami .wc-count { color: var(--megami); }
+  .welcome-card.om .wc-count { color: var(--om); }
+  .wc-unit { font-size: 14px; font-weight: 500; }
+
+  /* Person Detail */
+  .person-header {
+    border-radius: 16px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .person-header.megami { background: linear-gradient(135deg, var(--megami-bg) 0%, #ffffff 100%); border: 1px solid var(--megami-light); }
+  .person-header.om { background: linear-gradient(135deg, var(--om-bg) 0%, #ffffff 100%); border: 1px solid var(--om-light); }
+  .person-header .big-avatar {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 700; color: white; flex-shrink: 0;
+  }
+  .person-header.megami .big-avatar { background: var(--megami); }
+  .person-header.om .big-avatar { background: var(--om); }
+  .header-info h2 { font-size: 22px; margin-bottom: 6px; }
+  .header-info .group-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .person-header.megami .group-label { background: var(--megami); color: white; }
+  .person-header.om .group-label { background: var(--om); color: white; }
+  .header-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .tag-blue { background: #dbeafe; color: #2563eb; }
+  .tag-green { background: #d1fae5; color: #059669; }
+  .tag-orange { background: #fef3c7; color: #d97706; }
+  .tag-pink { background: #fce7f3; color: #db2777; }
+  .tag-purple { background: #ede9fe; color: #7c3aed; }
+  .tag-slate { background: #f1f5f9; color: #475569; }
+
+  /* Info Section */
+  .info-section {
+    background: white;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .section-title {
+    padding: 12px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+    transition: background 0.12s;
+  }
+  .section-title:hover { background: #f8fafc; }
+  .section-title .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .section-title .arrow {
+    margin-left: auto;
+    transition: transform 0.2s;
+    font-size: 11px;
+    color: var(--text-light);
+  }
+  .section-title.collapsed .arrow { transform: rotate(-90deg); }
+  .section-body { padding: 0 18px 14px; }
+  .section-body.hidden { display: none; }
+  .info-row {
+    display: flex;
+    padding: 7px 0;
+    border-bottom: 1px solid #f1f5f9;
+    gap: 14px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-label {
+    width: 180px; min-width: 180px;
+    font-size: 12px; color: var(--text-light);
+    padding-top: 2px;
+  }
+  .info-value {
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.6;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .info-value.empty { color: #cbd5e1; font-style: italic; font-size: 12px; }
+
+  /* No Data State */
+  .no-data-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-light);
+  }
+  .no-data-state .nd-icon { font-size: 48px; opacity: 0.3; margin-bottom: 16px; }
+  .no-data-state p { font-size: 14px; }
+
+  /* Nav Buttons */
+  .nav-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+    padding-bottom: 40px;
+  }
+  .nav-btn {
+    padding: 8px 20px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text);
+    transition: all 0.12s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .nav-btn:hover { border-color: var(--om); color: var(--om); }
+  .nav-btn:disabled { opacity: 0.25; cursor: default; }
+  .nav-btn:disabled:hover { border-color: var(--border); color: var(--text); }
+
+  /* Upload State */
+  .upload-state {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 24px;
+  }
+  .upload-area {
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 60px 80px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: white;
+  }
+  .upload-area:hover { border-color: var(--om); background: var(--om-bg); }
+  .upload-area .icon { font-size: 48px; margin-bottom: 16px; }
+  .upload-area h3 { font-size: 18px; margin-bottom: 8px; }
+  .upload-area p { color: var(--text-light); font-size: 14px; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sidebar { width: 100%; position: absolute; z-index: 50; height: calc(100vh - var(--header-h)); }
+    .main { width: 100%; }
+    .layout.show-detail .sidebar { display: none; }
+    .layout:not(.show-detail) .main { display: none; }
+    .info-row { flex-direction: column; gap: 3px; }
+    .info-label { width: auto; min-width: auto; }
+    .person-header { flex-direction: column; text-align: center; }
+    .back-btn { display: inline-flex !important; }
+    .header h1 { font-size: 14px; }
+    .header-badges { display: none; }
+    .welcome-cards { flex-direction: column; }
+  }
+  @media (min-width: 769px) {
+    .back-btn { display: none !important; }
+  }
+
+  /* Print */
+  @media print {
+    .sidebar, .header { display: none; }
+    .main { padding: 0; overflow: visible; }
+    .layout { display: block; height: auto; }
+    .info-section { break-inside: avoid; box-shadow: none; }
+    .section-body.hidden { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>1期生 カウンセリングシート管理</h1>
+  <div class="header-badges">
+    <span class="header-badge megami">MEGAMI <span class="num" id="hMegamiCount">0</span>名</span>
+    <span class="header-badge om">OM本社 <span class="num" id="hOmCount">0</span>名</span>
+  </div>
+  <button class="upload-btn" onclick="document.getElementById('fileInput').click()">CSV更新</button>
+  <input type="file" id="fileInput" accept=".csv" style="display:none" onchange="handleFile(event)">
+</div>
+
+<div class="layout" id="layout">
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="名前で検索..." oninput="filterNames()">
+      </div>
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-filter="all" onclick="setFilter('all',this)">全員</button>
+        <button class="filter-tab" data-filter="megami" onclick="setFilter('megami',this)">MEGAMI</button>
+        <button class="filter-tab" data-filter="om" onclick="setFilter('om',this)">OM本社</button>
+      </div>
+    </div>
+    <div class="name-count" id="nameCount">0名</div>
+    <div class="name-list" id="nameList"></div>
+  </aside>
+
+  <div class="main" id="main">
+    <div class="upload-state" id="uploadState">
+      <div class="upload-area" id="uploadArea"
+           ondragover="event.preventDefault(); this.classList.add('drag-over')"
+           ondragleave="this.classList.remove('drag-over')"
+           ondrop="handleDrop(event)"
+           onclick="document.getElementById('fileInput').click()">
+        <div class="icon">📄</div>
+        <h3>CSVファイルをドラッグ＆ドロップ</h3>
+        <p>またはクリックしてファイルを選択</p>
+      </div>
+    </div>
+
+    <div id="welcomeState" class="welcome" style="display:none">
+      <h2>1期生 カウンセリングシート</h2>
+      <p>左の名簿から名前を選択してください</p>
+      <div class="welcome-cards">
+        <div class="welcome-card megami" onclick="setFilter('megami',document.querySelector('[data-filter=megami]'))">
+          <div class="wc-icon">M</div>
+          <div class="wc-label">MEGAMI管理</div>
+          <div class="wc-sub">さやかさん担当</div>
+          <div class="wc-count"><span id="wcMegami">0</span><span class="wc-unit">名</span></div>
+        </div>
+        <div class="welcome-card om" onclick="setFilter('om',document.querySelector('[data-filter=om]'))">
+          <div class="wc-icon">O</div>
+          <div class="wc-label">OM本社管理</div>
+          <div class="wc-sub">川瀬さん担当</div>
+          <div class="wc-count"><span id="wcOm">0</span><span class="wc-unit">名</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="personDetail" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+/* ===== Group Definitions ===== */
+const MEGAMI_NAMES = [
+  '山崎真由美','稲垣和美','山澤剛','村上拓斗','中島啓士郎',
+  '熊谷りさ','磯部吏菜','斉藤紗紀子','金濱直美','高橋咲希',
+  '辻野真美','村瀬保惠','大橋エリ','寺島一瑠','萩原彩絵',
+  '知念亜梨紗','鮫島京','榎木彩香','岩元竟美','山内亜巳',
+  '市川未祐','長尾君枝','小室香織','柗川愛里','鈴木沙織',
+  '藤原紀子','井上皓','山下直美','中村恭子','斉藤知恵',
+  '野村奈津子','北﨑愛子','秋元悠起子','藤田佳代','江崎礼佳',
+  '濱田香鈴','安次富愛','森平泰子','小林美紀','松岡聖子',
+  '関加奈子','松岡慶','松岡絵美','中島詩織','佐藤博子',
+  '村瀬弥生','本村ちか','長谷川啓子','児玉友美','浅場千裕',
+  '石田拓未'
+];
+
+const OM_NAMES = [
+  '高橋みず穂','樽井三知代','原田江海咲','江藤あかね','丸山怜華',
+  '城戸直義','岡田千寿子','安田れいな','二宮光代','田中淳子',
+  '大嶋麻未','井上真奈美','可知優子'
+];
+
+// Data name → canonical list name aliases
+const NAME_ALIASES = {
+  '長尾きみえ': '長尾君枝'
+};
+
+const GROUPS = {
+  megami: { id: 'megami', name: 'MEGAMI管理', sub: 'さやかさん担当', color: '#e11d48' },
+  om:     { id: 'om',     name: 'OM本社管理',  sub: '川瀬さん担当',   color: '#2563eb' }
+};
+
+/* ===== State ===== */
+let allPeople = [];
+let fieldNames = [];
+let groupedPeople = { megami: [], om: [] };
+let currentFilter = 'all';
+let currentPerson = null;
+let flatList = []; // Current visible flat list for navigation
+
+/* ===== Name Utilities ===== */
+function normName(n) {
+  return (n || '').replace(/[\s\u3000\u00A0　]/g, '');
+}
+
+function buildNameToGroupMap() {
+  const map = {};
+  for (const n of MEGAMI_NAMES) map[normName(n)] = 'megami';
+  for (const n of OM_NAMES) map[normName(n)] = 'om';
+  // Aliases
+  for (const [alias, canonical] of Object.entries(NAME_ALIASES)) {
+    const canonNorm = normName(canonical);
+    // Find which group the canonical name belongs to
+    if (map[canonNorm]) {
+      map[normName(alias)] = map[canonNorm];
+    }
+  }
+  return map;
+}
+
+const nameGroupMap = buildNameToGroupMap();
+
+function getPersonGroup(name) {
+  return nameGroupMap[normName(name)] || 'megami';
+}
+
+/* ===== Group Assignment ===== */
+function assignGroups() {
+  const dataByNorm = {};
+  for (const p of allPeople) {
+    const n = normName(p._name);
+    if (!dataByNorm[n]) dataByNorm[n] = [];
+    dataByNorm[n].push(p);
+  }
+
+  const used = new Set();
+  const megami = [];
+  const om = [];
+
+  // Process MEGAMI names in order
+  for (const name of MEGAMI_NAMES) {
+    const norm = normName(name);
+    // Check aliases: find data names that alias to this canonical name
+    const aliasNorms = Object.entries(NAME_ALIASES)
+      .filter(([a, c]) => normName(c) === norm)
+      .map(([a]) => normName(a));
+    const lookups = [norm, ...aliasNorms];
+
+    let found = false;
+    for (const ln of lookups) {
+      if (dataByNorm[ln]) {
+        for (const p of dataByNorm[ln]) {
+          if (!used.has(p._dataIdx)) {
+            megami.push({ ...p, _group: 'megami', _hasData: true, _displayName: name });
+            used.add(p._dataIdx);
+            found = true;
+          }
+        }
+      }
+    }
+    if (!found) {
+      megami.push({ _name: name, _displayName: name, _group: 'megami', _hasData: false });
+    }
+  }
+
+  // Process OM names in order
+  for (const name of OM_NAMES) {
+    const norm = normName(name);
+    let found = false;
+    if (dataByNorm[norm]) {
+      for (const p of dataByNorm[norm]) {
+        if (!used.has(p._dataIdx)) {
+          om.push({ ...p, _group: 'om', _hasData: true, _displayName: name });
+          used.add(p._dataIdx);
+          found = true;
+        }
+      }
+    }
+    if (!found) {
+      om.push({ _name: name, _displayName: name, _group: 'om', _hasData: false });
+    }
+  }
+
+  // Any remaining data people not in lists → MEGAMI
+  for (let i = 0; i < allPeople.length; i++) {
+    if (!used.has(allPeople[i]._dataIdx)) {
+      megami.push({ ...allPeople[i], _group: 'megami', _hasData: true, _displayName: allPeople[i]._name });
+    }
+  }
+
+  // Assign unique IDs
+  megami.forEach((p, i) => p._uid = 'megami_' + i);
+  om.forEach((p, i) => p._uid = 'om_' + i);
+
+  groupedPeople = { megami, om };
+  updateCounts();
+}
+
+function updateCounts() {
+  const mc = groupedPeople.megami.length;
+  const oc = groupedPeople.om.length;
+  document.getElementById('hMegamiCount').textContent = mc;
+  document.getElementById('hOmCount').textContent = oc;
+  document.getElementById('wcMegami').textContent = mc;
+  document.getElementById('wcOm').textContent = oc;
+}
+
+/* ===== Category Definitions ===== */
+const categories = [
+  { name: '基本情報', color: '#059669',
+    fields: ['お名前','フリガナ','性別','生年月日','血液型','身長','体重','ご職業'] },
+  { name: '参加情報', color: '#7c3aed',
+    fields: ['担当アテンダント','どのタイミング','回答日','来店','紹介者名','ヒアリング実施日'] },
+  { name: '連絡先', color: '#1a73e8',
+    fields: ['ご住所','お住まい','お電話番号','E-mail','緊急時連絡先'] },
+  { name: '仕事・通勤', color: '#d97706',
+    fields: ['仕事の傾向','勤務時間','休日','通勤手段','片道所要時間'] },
+  { name: '運動・メンテナンス', color: '#0891b2',
+    fields: ['運動習慣','定期的に行っている運動','メンテナンス'] },
+  { name: '食生活', color: '#db2777',
+    fields: ['外食','間食','好きな食べ物','嫌いな食べ物','頻繁に食べる','頻繁に飲む','カフェイン','飲酒','喫煙'] },
+  { name: '睡眠・生活習慣', color: '#e67e22',
+    fields: ['起床','就寝','平均睡眠','便通','ストレス'] },
+  { name: '健康・医療', color: '#dc2626',
+    fields: ['生理','妊娠','血圧','常備薬','アレルギー','過去に治療','現在治療'] },
+  { name: 'ダイエット・ファスティング', color: '#8b5cf6',
+    fields: ['ダイエット','ファスティング','健康づくり'] },
+  { name: '同意・確認・その他', color: '#6b7280',
+    fields: ['同意','確認','サービス開始','自己責任','不安','相談'] }
+];
+
+function matchFieldToCategory(fieldName) {
+  for (const cat of categories) {
+    for (const kw of cat.fields) {
+      if (fieldName.includes(kw)) return cat;
+    }
+  }
+  return { name: 'その他', color: '#6b7280' };
+}
+
+/* ===== Rendering ===== */
+function renderSidebar() {
+  const query = (document.getElementById('searchInput').value || '').toLowerCase();
+  const list = document.getElementById('nameList');
+  list.innerHTML = '';
+  flatList = [];
+
+  const groupsToShow = currentFilter === 'all'
+    ? ['megami', 'om']
+    : [currentFilter];
+
+  let totalVisible = 0;
+
+  for (const gid of groupsToShow) {
+    const group = GROUPS[gid];
+    const people = groupedPeople[gid] || [];
+
+    // Filter by search query
+    const filtered = people.filter(p => {
+      if (!query) return true;
+      const searchable = [p._name, p._displayName, ...(p._hasData ? Object.values(p) : [])].join(' ').toLowerCase();
+      return searchable.includes(query);
+    });
+
+    if (currentFilter === 'all' || filtered.length > 0) {
+      // Group header
+      const header = document.createElement('div');
+      header.className = 'group-header ' + gid;
+      header.innerHTML = `
+        <span class="g-dot"></span>
+        <span class="g-name">${group.name}</span>
+        <span class="g-sub">${group.sub}</span>
+        <span class="g-count">${filtered.length}名</span>
+        <span class="g-arrow">▼</span>
+      `;
+      header.onclick = () => {
+        header.classList.toggle('collapsed');
+        const items = header.nextElementSibling;
+        if (items) items.classList.toggle('hidden');
+      };
+      list.appendChild(header);
+
+      const itemsContainer = document.createElement('div');
+      itemsContainer.className = 'group-items';
+
+      for (const person of filtered) {
+        const div = document.createElement('div');
+        const isActive = currentPerson && currentPerson._uid === person._uid;
+        div.className = 'name-item ' + gid + (isActive ? ' active' : '');
+
+        const initial = (person._displayName || person._name || '?').charAt(0);
+        let subText = '';
+        if (person._hasData) {
+          const occKey = fieldNames.find(f => f.includes('職業'));
+          const occ = occKey ? (person[occKey] || '') : '';
+          subText = occ;
+        }
+
+        div.innerHTML = `
+          <div class="avatar">${initial}</div>
+          <div class="nm-info">
+            <div class="nm-name">${esc(person._displayName || person._name)}</div>
+            ${subText ? `<div class="nm-sub">${esc(subText)}</div>` : ''}
+          </div>
+          ${!person._hasData ? '<span class="no-data-badge">未登録</span>' : ''}
+        `;
+
+        div.onclick = () => selectPerson(person);
+        itemsContainer.appendChild(div);
+        flatList.push(person);
+      }
+
+      list.appendChild(itemsContainer);
+      totalVisible += filtered.length;
+    }
+  }
+
+  const total = groupedPeople.megami.length + groupedPeople.om.length;
+  document.getElementById('nameCount').textContent =
+    query ? `${totalVisible}/${total}名` : `${total}名`;
+}
+
+function selectPerson(person) {
+  currentPerson = person;
+  document.getElementById('welcomeState').style.display = 'none';
+  document.getElementById('uploadState').style.display = 'none';
+  document.getElementById('layout').classList.add('show-detail');
+  renderPersonDetail(person);
+  renderSidebar();
+}
+
+function renderPersonDetail(person) {
+  const detail = document.getElementById('personDetail');
+  detail.style.display = 'block';
+
+  const gid = person._group;
+  const group = GROUPS[gid];
+
+  if (!person._hasData) {
+    detail.innerHTML = `
+      <button class="nav-btn back-btn" onclick="goBack()" style="margin-bottom:16px">← 名簿に戻る</button>
+      <div class="person-header ${gid}">
+        <div class="big-avatar">${(person._displayName || person._name).charAt(0)}</div>
+        <div class="header-info">
+          <div class="group-label">${group.name} / ${group.sub}</div>
+          <h2>${esc(person._displayName || person._name)}</h2>
+        </div>
+      </div>
+      <div class="info-section">
+        <div class="no-data-state">
+          <div class="nd-icon">📋</div>
+          <p>カウンセリングシートのデータは未登録です</p>
+        </div>
+      </div>
+      ${renderNavButtons(person)}
+    `;
+    document.getElementById('main').scrollTop = 0;
+    return;
+  }
+
+  // Find key fields
+  const genderKey = fieldNames.find(f => f.includes('性別'));
+  const ageKey = fieldNames.find(f => f.includes('生年月日'));
+  const occKey = fieldNames.find(f => f.includes('職業'));
+  const prefKey = fieldNames.find(f => f.includes('都道府県') || (f.includes('住所') && f.includes('都道府県')));
+  const timingKey = fieldNames.find(f => f.includes('タイミング') || f.includes('期生'));
+
+  const gender = genderKey ? person[genderKey] : '';
+  const birthday = ageKey ? person[ageKey] : '';
+  const occupation = occKey ? person[occKey] : '';
+  const prefecture = prefKey ? person[prefKey] : '';
+  const timing = timingKey ? person[timingKey] : '';
+
+  let ageStr = '';
+  if (birthday) {
+    const bd = parseDate(birthday);
+    if (bd) {
+      const today = new Date();
+      let age = today.getFullYear() - bd.getFullYear();
+      if (today.getMonth() < bd.getMonth() || (today.getMonth() === bd.getMonth() && today.getDate() < bd.getDate())) age--;
+      ageStr = age + '歳';
+    }
+  }
+
+  // Group fields by category
+  const grouped = {};
+  for (const fn of fieldNames) {
+    if (fn === '_name' || fn === '_index' || fn === '_dataIdx') continue;
+    const cat = matchFieldToCategory(fn);
+    if (!grouped[cat.name]) grouped[cat.name] = { color: cat.color, fields: [] };
+    grouped[cat.name].fields.push({ label: fn, value: person[fn] || '' });
+  }
+
+  let html = `
+    <button class="nav-btn back-btn" onclick="goBack()" style="margin-bottom:16px">← 名簿に戻る</button>
+    <div class="person-header ${gid}">
+      <div class="big-avatar">${(person._displayName || person._name).charAt(0)}</div>
+      <div class="header-info">
+        <div class="group-label">${group.name} / ${group.sub}</div>
+        <h2>${esc(person._displayName || person._name)}</h2>
+        <div class="header-tags">
+          ${gender ? `<span class="tag tag-pink">${esc(gender)}</span>` : ''}
+          ${ageStr ? `<span class="tag tag-blue">${ageStr}</span>` : ''}
+          ${occupation ? `<span class="tag tag-green">${esc(occupation)}</span>` : ''}
+          ${prefecture ? `<span class="tag tag-orange">${esc(prefecture)}</span>` : ''}
+          ${timing ? `<span class="tag tag-purple">${esc(timing)}</span>` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+
+  for (const [catName, catData] of Object.entries(grouped)) {
+    html += `
+      <div class="info-section">
+        <div class="section-title" onclick="toggleSection(this)">
+          <span class="dot" style="background:${catData.color}"></span>
+          ${esc(catName)}
+          <span class="arrow">▼</span>
+        </div>
+        <div class="section-body">
+    `;
+    for (const field of catData.fields) {
+      const empty = !field.value;
+      html += `
+        <div class="info-row">
+          <div class="info-label">${esc(cleanLabel(field.label))}</div>
+          <div class="info-value${empty ? ' empty' : ''}">${empty ? '未回答' : esc(field.value)}</div>
+        </div>
+      `;
+    }
+    html += `</div></div>`;
+  }
+
+  html += renderNavButtons(person);
+  detail.innerHTML = html;
+  detail.scrollTop = 0;
+  document.getElementById('main').scrollTop = 0;
+}
+
+function renderNavButtons(person) {
+  const pos = flatList.findIndex(p => p._uid === person._uid);
+  const prev = pos > 0 ? pos - 1 : -1;
+  const next = pos < flatList.length - 1 ? pos + 1 : -1;
+
+  return `
+    <div class="nav-buttons">
+      <button class="nav-btn" onclick="selectPerson(flatList[${prev}])" ${prev < 0 ? 'disabled' : ''}>← 前の人</button>
+      <span style="color:var(--text-light);font-size:12px;align-self:center">${pos + 1} / ${flatList.length}</span>
+      <button class="nav-btn" onclick="selectPerson(flatList[${next}])" ${next < 0 ? 'disabled' : ''}>次の人 →</button>
+    </div>
+  `;
+}
+
+/* ===== Utilities ===== */
+function cleanLabel(s) { return s.replace(/^[\s　]+/, ''); }
+
+function toggleSection(el) {
+  el.classList.toggle('collapsed');
+  el.nextElementSibling.classList.toggle('hidden');
+}
+
+function goBack() {
+  document.getElementById('layout').classList.remove('show-detail');
+}
+
+function setFilter(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderSidebar();
+}
+
+function filterNames() { renderSidebar(); }
+
+function parseDate(str) {
+  if (!str) return null;
+  const m = str.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  return m ? new Date(parseInt(m[1]), parseInt(m[2]) - 1, parseInt(m[3])) : null;
+}
+
+function esc(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+/* ===== CSV Parsing (for file upload) ===== */
+function parseCSV(text) {
+  const rows = [];
+  let current = '', inQ = false, row = [];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i], nx = text[i+1];
+    if (inQ) {
+      if (ch === '"' && nx === '"') { current += '"'; i++; }
+      else if (ch === '"') inQ = false;
+      else current += ch;
+    } else {
+      if (ch === '"') inQ = true;
+      else if (ch === ',') { row.push(current.trim()); current = ''; }
+      else if (ch === '\n' || (ch === '\r' && nx === '\n')) {
+        row.push(current.trim()); current = '';
+        if (row.length > 1 || (row.length === 1 && row[0] !== '')) rows.push(row);
+        row = [];
+        if (ch === '\r') i++;
+      } else current += ch;
+    }
+  }
+  if (current || row.length > 0) {
+    row.push(current.trim());
+    if (row.length > 1 || (row.length === 1 && row[0] !== '')) rows.push(row);
+  }
+  return rows;
+}
+
+function processTransposedCSV(rows) {
+  if (!rows.length) return;
+  let maxCols = 0;
+  for (const r of rows) if (r.length > maxCols) maxCols = r.length;
+  const numPeople = maxCols - 1;
+  fieldNames = rows.map(r => r[0] || '');
+  allPeople = [];
+  for (let i = 0; i < numPeople; i++) {
+    const person = {};
+    for (let j = 0; j < rows.length; j++) {
+      person[rows[j][0] || `項目${j}`] = (rows[j][i+1] || '').trim();
+    }
+    const nk = fieldNames.find(f => f.includes('お名前') || f === '名前' || f.includes('氏名'));
+    person._name = person[nk] || `参加者${i+1}`;
+    person._dataIdx = i;
+    if (person._name) allPeople.push(person);
+  }
+  assignGroups();
+  renderSidebar();
+  document.getElementById('uploadState').style.display = 'none';
+  document.getElementById('welcomeState').style.display = 'flex';
+  document.getElementById('personDetail').style.display = 'none';
+  currentPerson = null;
+}
+
+/* ===== File Handling ===== */
+function handleFile(e) { const f = e.target.files[0]; if (f) readFile(f); }
+function handleDrop(e) {
+  e.preventDefault();
+  e.target.closest('.upload-area').classList.remove('drag-over');
+  const f = e.dataTransfer.files[0]; if (f) readFile(f);
+}
+function readFile(file) {
+  const r = new FileReader();
+  r.onload = function(e) {
+    const t = e.target.result;
+    if (t.includes('お名前') || t.includes('名前') || t.includes('氏名') || t.includes('性別')) {
+      const rows = parseCSV(t);
+      if (rows.length) processTransposedCSV(rows);
+    } else {
+      const r2 = new FileReader();
+      r2.onload = function(e2) {
+        const rows = parseCSV(e2.target.result);
+        if (rows.length) processTransposedCSV(rows);
+      };
+      r2.readAsText(file, 'Shift_JIS');
+    }
+  };
+  r.readAsText(file, 'UTF-8');
+}
+
+/* ===== Keyboard Navigation ===== */
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowDown' || e.key === 'j') {
+    e.preventDefault();
+    if (!currentPerson || !flatList.length) return;
+    const pos = flatList.findIndex(p => p._uid === currentPerson._uid);
+    if (pos < flatList.length - 1) selectPerson(flatList[pos + 1]);
+  }
+  if (e.key === 'ArrowUp' || e.key === 'k') {
+    e.preventDefault();
+    if (!currentPerson || !flatList.length) return;
+    const pos = flatList.findIndex(p => p._uid === currentPerson._uid);
+    if (pos > 0) selectPerson(flatList[pos - 1]);
+  }
+  if (e.key === '/' || (e.key === 'f' && (e.metaKey || e.ctrlKey))) {
+    e.preventDefault();
+    document.getElementById('searchInput').focus();
+  }
+});
+
+/* ===== Startup ===== */
+const embeddedData = document.getElementById('embeddedData');
+if (embeddedData && embeddedData.textContent.trim()) {
+  try {
+    const data = JSON.parse(embeddedData.textContent.trim());
+    if (data.people && data.fieldNames) {
+      fieldNames = data.fieldNames;
+      allPeople = data.people.map((p, i) => ({ ...p, _dataIdx: p._index !== undefined ? p._index : i }));
+      assignGroups();
+      renderSidebar();
+      document.getElementById('uploadState').style.display = 'none';
+      document.getElementById('welcomeState').style.display = 'flex';
+    }
+  } catch(e) {
+    console.error('Failed to load embedded data:', e);
+  }
+} else {
+  document.getElementById('uploadState').style.display = 'flex';
+}
+</script>
+
+<script type="application/json" id="embeddedData">
+{"people": [{"お名前": "鮫島京", "担当アテンダント名": "國生さやか", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/11 14:30:45", "フリガナ": "サメシマミヤコ", "性別": "女", "生年月日": "2000/05/05", "血液型": "AB型", "身長 (cm)": "160", "体重 (kg)": "54", "ご職業": "看護師", "ご住所 (都道府県名)": "鹿児島県", "ご住所 (市区町村以下)": "薩摩川内市田崎町300-2ジェルメメゾンⅡ201", "お電話番号": "070-2395-4984", "E-mail": "miyako12550404@gmail.com", "緊急時連絡先 (氏名)": "鮫島理恵", "緊急時連絡先 (続柄)": "母", "緊急時連絡先 (電話番号)": "090-3321-9972", "仕事の傾向 (複数選択可)": "立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "夜勤4-6回/月 16時～9時 休憩2時間", "勤務時間 (開始)": "8:30:00", "勤務時間 (終了)": "17:30:00", "休日（月に何日か等）": "約10日", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "70", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ジム、散歩", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい, 前向きになりたい, その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "強運になる", "メンテナンスを受けようと思ったきっかけ": "健康寿命を伸ばす仕事をしたいと思っているが、具体的なビジョンはなく、釈迦メゾットを経験すれば明確になるのではないかと思ったため", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "國生さやか", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "4回", "間食の頻度": "毎日", "好きな食べ物": "ラーメン、ポテト、唐揚げ、揚げ出し豆腐", "嫌いな食べ物": "うに、いくら", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "ポテトチップス、ポテト、アイス", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お茶、紅茶", "カフェイン摂取頻度": "毎日", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:15:00", "就寝時間": "0:00:00", "平均睡眠時間 (時間)": "6", "便通状況": "週に数回", "日々のストレス度": "4", "生理の有無": "有", "生理周期 (日)": "28", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "ジムに通う、お菓子食べない", "ダイエット経験 (期間)": "1年", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "散歩、ジム、自炊", "サービス開始にあたり気になること": "食べることが好きなためファスティングができるか", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/11", "_name": "鮫島京", "_index": 0}, {"お名前": "井上皓", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/11 23:12:46", "フリガナ": "イノウエアキラ", "性別": "男", "生年月日": "1993/10/07", "血液型": "B型", "身長 (cm)": "168", "体重 (kg)": "55kg", "ご職業": "会社員", "ご住所 (都道府県名)": "兵庫県", "ご住所 (市区町村以下)": "西宮市武庫川町8-9-313", "お電話番号": "09062475926", "E-mail": "akira19931007@yahoo.co.jp", "緊急時連絡先 (氏名)": "井上利也", "緊急時連絡先 (続柄)": "父", "緊急時連絡先 (電話番号)": "09019140092", "仕事の傾向 (複数選択可)": "外歩きが多い, 立ち仕事, その他", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "警備の仕事のため勤務時間は固定化していないです", "勤務時間 (開始)": "7:00:00", "勤務時間 (終了)": "20:00:00", "休日（月に何日か等）": "4〜6日程度", "通勤手段 (複数選択可)": "車, 電車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "1時間程度", "運動習慣": "全くしない", "定期的に行っている運動の内容": "していない", "メンテナンスの目的 (複数選択可)": "前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "新しいことにチャレンジしたいと思ったから", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "旦花未倭", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "5回ほど", "間食の頻度": "ときどき", "好きな食べ物": "鶏肉料理", "嫌いな食べ物": "トマト", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "パン", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "水　核酸", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:00:00", "就寝時間": "22:00:00", "平均睡眠時間 (時間)": "7時間ほど", "便通状況": "毎日", "日々のストレス度": "2", "生理の有無": "無", "生理周期 (日)": "無", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "低血圧", "常備薬・普段飲んでいる薬": "無", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "無", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "無", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "無", "ダイエット経験 (期間)": "無", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "準備食と回復食の取り方、作り方", "健康づくり・ダイエットのために行っていること": "核酸ドリンクを飲む", "サービス開始にあたり気になること": "仕事の都合上、毎回釈迦メソッドに参加できるかどうか", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/11", "_name": "井上皓", "_index": 1}, {"お名前": "金濱直美", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/12 10:47:44", "フリガナ": "カナハマナオミ", "性別": "女", "生年月日": "1978/09/13", "血液型": "A型", "身長 (cm)": "160", "体重 (kg)": "55", "ご職業": "サービス業", "ご住所 (都道府県名)": "北海道", "ご住所 (市区町村以下)": "北海道函館市湯川町3-9-23", "お電話番号": "09028789344", "E-mail": "chezreine.0390@gmail.com", "緊急時連絡先 (氏名)": "和泉いつ子", "緊急時連絡先 (続柄)": "母", "緊急時連絡先 (電話番号)": "0138577616", "仕事の傾向 (複数選択可)": "立ち仕事, 肉体労働", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "18:00:00", "休日（月に何日か等）": "8", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "なし", "片道所要時間 (分)": "20", "運動習慣": "ほとんどしない", "定期的に行っている運動の内容": "なし", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "知り合いの紹介", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "上野さゆり", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "５日くらい", "間食の頻度": "月半分", "好きな食べ物": "ご飯", "嫌いな食べ物": "匂いのきついもの", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "お菓子", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お酒", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "毎日", "喫煙": "吸う", "喫煙する場合 (1日あたり ○本)": "1", "起床時間": "5:00:00", "就寝時間": "22:00:00", "平均睡眠時間 (時間)": "7", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "無", "生理周期 (日)": "30", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "１日1食", "ダイエット経験 (期間)": "1年", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "お昼抜き", "サービス開始にあたり気になること": "低血糖", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/12", "_name": "金濱直美", "_index": 2}, {"お名前": "金濱直美", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/12 10:54:46", "フリガナ": "カナハマナオミ", "性別": "女", "生年月日": "", "血液型": "A型", "身長 (cm)": "160", "体重 (kg)": "55", "ご職業": "サービス", "ご住所 (都道府県名)": "北海道", "ご住所 (市区町村以下)": "函館市湯川", "お電話番号": "09028789344", "E-mail": "chezreine.0390@gmail.com", "緊急時連絡先 (氏名)": "和泉いつ子", "緊急時連絡先 (続柄)": "母", "緊急時連絡先 (電話番号)": "0138577616", "仕事の傾向 (複数選択可)": "立ち仕事, 肉体労働", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "22:00:00", "休日（月に何日か等）": "8", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "20", "運動習慣": "全くしない", "定期的に行っている運動の内容": "なし", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "紹介", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "上野さゆり", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "10", "間食の頻度": "１日おき", "好きな食べ物": "ご飯", "嫌いな食べ物": "匂いのきついもの", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "お菓子", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お酒", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "毎日", "喫煙": "吸う", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:00:00", "就寝時間": "22:00:00", "平均睡眠時間 (時間)": "7", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "無", "生理周期 (日)": "30", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "なし", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "1日1食", "ダイエット経験 (期間)": "1年", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "昼抜き", "サービス開始にあたり気になること": "低血糖", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/12", "_name": "金濱直美", "_index": 3}, {"お名前": "高橋咲希", "担当アテンダント名": "國生明香様", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/12 16:45:55", "フリガナ": "タカハシサキ", "性別": "女", "生年月日": "1986/10/03", "血液型": "O型", "身長 (cm)": "157", "体重 (kg)": "45", "ご職業": "アイリスト", "ご住所 (都道府県名)": "北海道", "ご住所 (市区町村以下)": "札幌市中央区南10条西6丁目6-16 ヴィヴァルディLA305", "お電話番号": "09069975636", "E-mail": "saaa1003@gmail.com", "緊急時連絡先 (氏名)": "高橋健司", "緊急時連絡先 (続柄)": "父", "緊急時連絡先 (電話番号)": "090 6991 6324", "仕事の傾向 (複数選択可)": "デスクワーク", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "座って施術している時間が長いです。", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "19:00:00", "休日（月に何日か等）": "8回", "通勤手段 (複数選択可)": "電車", "通勤手段 (その他)": "地下鉄と徒歩", "片道所要時間 (分)": "20分", "運動習慣": "全くしない", "定期的に行っている運動の内容": "なし", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "生活習慣や運動不足を見直したい、身体も頭もリセットしたいと思ったことがきっかけです。", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "上野さゆり様", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "ほぼ毎日", "間食の頻度": "夜ご飯の後ほぼ毎日", "好きな食べ物": "チョコ、肉、米", "嫌いな食べ物": "なし", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お酒", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "毎日", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "7:00:00", "就寝時間": "23:00:00", "平均睡眠時間 (時間)": "7〜8時間", "便通状況": "週に数回", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "28日", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "ピル（フリウェルLD）", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "喘息, その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "動物の毛、ほこり", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "食事の量を減らす、ランニング", "ダイエット経験 (期間)": "気になった時にするので不定期です。", "ファスティング経験": "年1〜2回", "ファスティング時に気になった症状・不安点": "なし", "健康づくり・ダイエットのために行っていること": "水を意識的に飲むこと（1日2リットル） 食べる量は腹八分目を意識する", "サービス開始にあたり気になること": "ファスティングとファスティングの間は、何日以上空けるのが理想ですか？", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/12", "_name": "高橋咲希", "_index": 4}, {"お名前": "斉藤知恵", "担当アテンダント名": "こくしょうさやかさん", "どのタイミングでの参加か （0期生、1期生など）": "一期生", "回答日": "2026/02/12 16:46:03", "フリガナ": "サイトウチサト", "性別": "女", "生年月日": "1993/12/01", "血液型": "A型", "身長 (cm)": "160", "体重 (kg)": "45", "ご職業": "美容業", "ご住所 (都道府県名)": "長崎県", "ご住所 (市区町村以下)": "長崎市深堀町2-129", "お電話番号": "08031821279", "E-mail": "csttsc@icloud.com", "緊急時連絡先 (氏名)": "斉藤知恵", "緊急時連絡先 (続柄)": "本人", "緊急時連絡先 (電話番号)": "08031821279", "仕事の傾向 (複数選択可)": "その他", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "まつ毛や眉毛、フェイシャルワックスの施術のため立ったり座ったりで、姿勢も首の角度がしんどかったりする", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "16:30:00", "休日（月に何日か等）": "8", "通勤手段 (複数選択可)": "徒歩", "通勤手段 (その他)": "自宅サロン", "片道所要時間 (分)": "０分", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ラジオ体操→お尻トレ→下腹部トレ→クランプ", "メンテナンスの目的 (複数選択可)": "前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "これからの人生を変えたい。今まで何をやるにもすぐ諦めてしまう自分に悔しい思いをしてきたのでやり遂げて自信をつけたい", "メンテナンスを受けようと思ったきっかけ": "旦花未倭さんの朝のInstagramライブをみたのがきっかけです", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "旦花未倭さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "7回", "間食の頻度": "1日1~2回", "好きな食べ物": "茶碗蒸し", "嫌いな食べ物": "トマト", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "おつまみ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "水", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:00:00", "就寝時間": "22:30:00", "平均睡眠時間 (時間)": "7時間", "便通状況": "毎日", "日々のストレス度": "2", "生理の有無": "有", "生理周期 (日)": "30", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "トラネキサム酸、アスコルビン酸、L-システイン、グルタチオン、パントテン酸カルシウム", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "食べ物", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "キウイ", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "なし", "ダイエット経験 (期間)": "なし", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "サプリ、調味料、運動", "サービス開始にあたり気になること": "体調が悪くなること。まごはやさしいのご飯がちゃんと作れるか", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/13", "_name": "斉藤知恵", "_index": 5}, {"お名前": "中島詩織", "担当アテンダント名": "坂本明子", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/13 13:43:53", "フリガナ": "ナカジマシオリ", "性別": "女", "生年月日": "1980/10/22", "血液型": "O型", "身長 (cm)": "158", "体重 (kg)": "48", "ご職業": "メイクと　飲食店", "ご住所 (都道府県名)": "大阪府", "ご住所 (市区町村以下)": "大阪市北区万歳町5-12-504", "お電話番号": "08037971360", "E-mail": "rasple0824@gmail.com", "緊急時連絡先 (氏名)": "中島淳一", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "090-7759-8331", "仕事の傾向 (複数選択可)": "外歩きが多い, 立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "15:00:00", "勤務時間 (終了)": "0:00:00", "休日（月に何日か等）": "ほとんどなし", "通勤手段 (複数選択可)": "自転車, 電車, 徒歩", "通勤手段 (その他)": "自転車", "片道所要時間 (分)": "10分", "運動習慣": "ほとんどしない", "定期的に行っている運動の内容": "現在ジムをサボり中", "メンテナンスの目的 (複数選択可)": "その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "夜型でも可能なのかやってみたくなりました", "メンテナンスを受けようと思ったきっかけ": "1回ゼロにしたくなりました", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "坂本明子", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "未倭さんの講演会と坂本さんのお話と", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "2〜3回ほど", "間食の頻度": "ホントに少し", "好きな食べ物": "林檎　納豆", "嫌いな食べ物": "マクドナルド", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "ヨーグルト・納豆・林檎", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お酒", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "毎日", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "8:00:00", "就寝時間": "2:00:00", "平均睡眠時間 (時間)": "5〜6時間", "便通状況": "週に数回", "日々のストレス度": "2", "生理の有無": "有", "生理周期 (日)": "30日", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "低血圧", "常備薬・普段飲んでいる薬": "飲んでません", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "アレルギーないです", "過去に治療した病気・事故 (病名・手術・通院歴)": "髄膜炎", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "ないです", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "グレープフルーツダイエット", "ダイエット経験 (期間)": "昔過ぎて忘れました", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "夕方17:00には夕ご飯", "サービス開始にあたり気になること": "どうしても夜が仕事で就寝時間が遅いので食べない生活が支障きたしそうでしたら、ヨガと瞑想だけにしようと思います", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/13", "_name": "中島詩織", "_index": 6}, {"お名前": "大橋エリ", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/14 15:14:58", "フリガナ": "オオハシエリ", "性別": "女", "生年月日": "1989/07/06", "血液型": "B型", "身長 (cm)": "156", "体重 (kg)": "51", "ご職業": "エステ", "ご住所 (都道府県名)": "愛知県", "ご住所 (市区町村以下)": "名古屋市東区泉３丁目26-5ライオンズシティ泉1301", "お電話番号": "09065973369", "E-mail": "eri.beauty.coco@gmail.com", "緊急時連絡先 (氏名)": "大橋マコ", "緊急時連絡先 (続柄)": "母", "緊急時連絡先 (電話番号)": "090 4084 2779", "仕事の傾向 (複数選択可)": "肉体労働", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "10:00:00", "勤務時間 (終了)": "20:00:00", "休日（月に何日か等）": "月6", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "20分", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ジム筋トレ", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "紹介", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "大橋ケイ", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "20", "間食の頻度": "1", "好きな食べ物": "米", "嫌いな食べ物": "レバー", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お酒", "カフェイン摂取頻度": "毎日", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "8:00:00", "就寝時間": "0:30:00", "平均睡眠時間 (時間)": "7", "便通状況": "週に数回", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "32", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "低血圧", "常備薬・普段飲んでいる薬": "頭痛薬", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "なし", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "食事", "ダイエット経験 (期間)": "6ヶ月", "ファスティング経験": "年1〜2回", "ファスティング時に気になった症状・不安点": "頭痛　低体温", "健康づくり・ダイエットのために行っていること": "運動　食事", "サービス開始にあたり気になること": "なし", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/14", "_name": "大橋エリ", "_index": 7}, {"お名前": "村瀬　弥生", "担当アテンダント名": "國生　明香", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/15 15:38:35", "フリガナ": "ムラセ　ヤヨイ", "性別": "女", "生年月日": "1979/03/02", "血液型": "AB型", "身長 (cm)": "155.5", "体重 (kg)": "46", "ご職業": "准看護師", "ご住所 (都道府県名)": "北海道", "ご住所 (市区町村以下)": "旭川市豊岡2条4丁目7-18", "お電話番号": "09095155222", "E-mail": "kirari0302y@gmail.com", "緊急時連絡先 (氏名)": "村瀬　秀行", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09027427536", "仕事の傾向 (複数選択可)": "立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "クリニックでの看護師業務(外来・OPE)", "勤務時間 (開始)": "8:00:00", "勤務時間 (終了)": "18:00:00", "休日（月に何日か等）": "8日", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "15分", "運動習慣": "全くしない", "定期的に行っている運動の内容": "なし", "メンテナンスの目的 (複数選択可)": "その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "ヨガと瞑想の継続にとても興味があった", "メンテナンスを受けようと思ったきっかけ": "1年前頃からヨガやピラティス等やりたいと考えていて　ピンと来たきっかけもなく時間だけ過ぎていた所　旦花さんのインスタに出会いヨガと瞑想のお話しを聞き旦花さんのお人柄を含めて絶対参加したいと感じました。ずっと継続する事に挑戦したいのと　具体的な目標ははっきりしていませんが　未来をより良く変えて行きたいと思っています。", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "旦花　未倭さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "1・2回", "間食の頻度": "ほぼ毎日", "好きな食べ物": "お寿司・焼き肉", "嫌いな食べ物": "なし", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "ヨーグルト・お煎餅", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "水・コーヒー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "4:30:00", "就寝時間": "11:00:00", "平均睡眠時間 (時間)": "6時間", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "26", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "低血圧", "常備薬・普段飲んでいる薬": "アレグラ", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "ハウスダスト・ネコ", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "バターコーヒー", "ダイエット経験 (期間)": "2年", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "なし", "サービス開始にあたり気になること": "今の所はありません", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/15", "_name": "村瀬　弥生", "_index": 8}, {"お名前": "岩元　竟美", "担当アテンダント名": "さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "1ふ", "回答日": "2026/02/15 20:21:42", "フリガナ": "イワモト　キョウミ", "性別": "女", "生年月日": "1973/04/16", "血液型": "AB型", "身長 (cm)": "168", "体重 (kg)": "56", "ご職業": "自営業", "ご住所 (都道府県名)": "兵庫県", "ご住所 (市区町村以下)": "姫路市野里東町8-9", "お電話番号": "09021105528", "E-mail": "himejigakusin@zeus.eonet.ne.jp", "緊急時連絡先 (氏名)": "岩元綾音", "緊急時連絡先 (続柄)": "子", "緊急時連絡先 (電話番号)": "08021435820", "仕事の傾向 (複数選択可)": "デスクワーク", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "16:00:00", "勤務時間 (終了)": "22:00:00", "休日（月に何日か等）": "月に8日", "通勤手段 (複数選択可)": "徒歩", "通勤手段 (その他)": "自宅なのでなし", "片道所要時間 (分)": "０分", "運動習慣": "全くしない", "定期的に行っている運動の内容": "なし", "メンテナンスの目的 (複数選択可)": "ファスティングをしてみたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "個人事業主で27年してきたのを、会社にするので更なるステップアップのため", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "みわさんのインスタグラムを見て知りました", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "10回以上", "間食の頻度": "ほぼ毎日", "好きな食べ物": "果物、お肉", "嫌いな食べ物": "特になし", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "果物、チョコ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "珈琲", "カフェイン摂取頻度": "毎日", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "7:00:00", "就寝時間": "2:00:00", "平均睡眠時間 (時間)": "5時間", "便通状況": "毎日", "日々のストレス度": "2", "生理の有無": "有", "生理周期 (日)": "30", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "低血圧", "常備薬・普段飲んでいる薬": "たまにビオフェルミン", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "ほこりに弱い", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "なし", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "なし", "ダイエット経験 (期間)": "なし", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "寝る前4時間前からは食べない", "サービス開始にあたり気になること": "ファスティングあとの減食期間が韓国旅行なので、旅行で食べ過ぎないか心配", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/15", "_name": "岩元　竟美", "_index": 9}, {"お名前": "柗川愛里", "担当アテンダント名": "さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/16 13:58:01", "フリガナ": "マツカワアイリ", "性別": "女", "生年月日": "1990/05/22", "血液型": "O型", "身長 (cm)": "159", "体重 (kg)": "62（妊娠前52）", "ご職業": "自宅サロン経営、SNS運用", "ご住所 (都道府県名)": "大阪府", "ご住所 (市区町村以下)": "大阪市天王寺区国分町9-16-D", "お電話番号": "08053541238", "E-mail": "ily.m.airi@gmail.com", "緊急時連絡先 (氏名)": "柗川春樹", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09042929696", "仕事の傾向 (複数選択可)": "デスクワーク, 立ち仕事, 家事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "0:00:00", "勤務時間 (終了)": "0:00:00", "休日（月に何日か等）": "在宅ワークで時間にもとらわれていないです", "通勤手段 (複数選択可)": "自転車, 電車, 徒歩", "通勤手段 (その他)": "在宅です！", "片道所要時間 (分)": "0", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "妊娠前はほぼ毎日ランニング", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい, 前向きになりたい, その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "お金を稼ぐため！", "メンテナンスを受けようと思ったきっかけ": "人生を変えたい！習慣を変えたい！", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "旦花未倭さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "ほぼないです", "間食の頻度": "毎日", "好きな食べ物": "焼鳥", "嫌いな食べ物": "なまもの", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "甘いものが好きです…", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "妊娠前は毎日お酒を飲んでいました。", "カフェイン摂取頻度": "全く飲まない", "飲酒頻度": "毎日", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "10:00:00", "就寝時間": "6:00:00", "平均睡眠時間 (時間)": "8", "便通状況": "週に数回", "日々のストレス度": "2", "生理の有無": "有", "生理周期 (日)": "28", "妊娠経験の有無": "有", "現在妊娠しているか": "はい", "血圧": "正常", "常備薬・普段飲んでいる薬": "便秘薬", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "ないです！", "過去に治療した病気・事故 (病名・手術・通院歴)": "ないです", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "ないです。", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "エステ、食事、運動", "ダイエット経験 (期間)": "基本的にずっとダイエットしてる、つもりです。笑", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "添加物に気をつけています。", "サービス開始にあたり気になること": "楽しみです！！", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/16", "_name": "柗川愛里", "_index": 10}, {"お名前": "小室　香織", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "一期生", "回答日": "2026/02/16 14:20:32", "フリガナ": "コムロ　カオリ", "性別": "女", "生年月日": "1979/07/07", "血液型": "A型", "身長 (cm)": "162", "体重 (kg)": "65", "ご職業": "会社員", "ご住所 (都道府県名)": "神奈川県", "ご住所 (市区町村以下)": "川崎市川崎区大師駅前2-1-7-220", "お電話番号": "09055091935", "E-mail": "pure.pure.pure100@gmail.com", "緊急時連絡先 (氏名)": "小室　陽登", "緊急時連絡先 (続柄)": "長男", "緊急時連絡先 (電話番号)": "08022537495", "仕事の傾向 (複数選択可)": "デスクワーク, 家事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "8:30:00", "勤務時間 (終了)": "17:30:00", "休日（月に何日か等）": "8", "通勤手段 (複数選択可)": "電車, 徒歩", "通勤手段 (その他)": "バス", "片道所要時間 (分)": "30-40", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ウォーキング、トランポリン", "メンテナンスの目的 (複数選択可)": "痩せたい, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "みわさんのマインドに惹かれた為", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "たんがみわ", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "8", "間食の頻度": "ほぼまいにち", "好きな食べ物": "チーズ、スイーツ", "嫌いな食べ物": "貝類", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チーズ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "カフェラテ", "カフェイン摂取頻度": "毎日", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:00:00", "就寝時間": "11:30:00", "平均睡眠時間 (時間)": "6", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "無", "生理周期 (日)": "28", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "フェキソフェナジン", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症, 喘息", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "甲状腺亢進症", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "ファスティング", "ダイエット経験 (期間)": "20年", "ファスティング経験": "それ以上", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "野菜、たんぱく質の摂取", "サービス開始にあたり気になること": "若くてキレイな人ばかりな気がしているので恥ずかしいかも！", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/16", "_name": "小室　香織", "_index": 11}, {"お名前": "寺島一瑠", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "一期生", "回答日": "2026/02/16 16:47:30", "フリガナ": "テラシマイチル", "性別": "女", "生年月日": "2001/12/06", "血液型": "O型", "身長 (cm)": "176", "体重 (kg)": "76", "ご職業": "保育士", "ご住所 (都道府県名)": "栃木県", "ご住所 (市区町村以下)": "宇都宮御幸本町4863-76", "お電話番号": "08088452602", "E-mail": "anyuri1206icr@icloud.com", "緊急時連絡先 (氏名)": "寺島一希", "緊急時連絡先 (続柄)": "姉", "緊急時連絡先 (電話番号)": "07077809588", "仕事の傾向 (複数選択可)": "立ち仕事, 肉体労働, 家事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "シフト制不規則勤務で、毎日決まった時間の仕事ではない。早番6時半〜15時半、遅番13時〜22時、夜勤15時〜8時、日勤9時〜18時", "勤務時間 (開始)": "13:00:00", "勤務時間 (終了)": "22:00:00", "休日（月に何日か等）": "4週10休", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "40分", "運動習慣": "あまりしない", "定期的に行っている運動の内容": "ゴムバンドを使ったお尻トレーニング、ジムのマシン", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "体の内側から変えたい、心も体もすっきりして考えを変えたい、自分を変えたいそして運気を上げて周りも幸せにしたい", "メンテナンスを受けようと思ったきっかけ": "もともとファスティングには興味があって 今回友人に誘われてタイミングが良くて応募した。", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "萩原恵美", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "友人に話を聞いて興味が湧いた", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "15日", "間食の頻度": "1日3回", "好きな食べ物": "焼肉、チョコ、ステーキ、お寿司、唐揚げ、刺身", "嫌いな食べ物": "さんま、焼魚", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "コーン茶、麦茶、コーラ、エナジードリンク", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "10:00:00", "就寝時間": "2:00:00", "平均睡眠時間 (時間)": "7時間〜10時間", "便通状況": "毎日", "日々のストレス度": "4", "生理の有無": "有", "生理周期 (日)": "一ヶ月に一回", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "ドロエチあすか", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "なし", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "なし", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "無し", "ダイエット経験 (期間)": "無し", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "30回以上噛む、野菜から先に食べる、添加物をなるべく取らない", "サービス開始にあたり気になること": "特になし", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/16", "_name": "寺島一瑠", "_index": 12}, {"お名前": "萩原彩絵", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "一期生", "回答日": "2026/02/16 16:52:50", "フリガナ": "はぎわらさえ", "性別": "女", "生年月日": "2001/05/10", "血液型": "A型", "身長 (cm)": "152", "体重 (kg)": "51", "ご職業": "会社役員", "ご住所 (都道府県名)": "石川県野々市市二日市", "ご住所 (市区町村以下)": "2-42 カーサエレガンテ202", "お電話番号": "07044682282", "E-mail": "hagiwara0510icloud.com", "緊急時連絡先 (氏名)": "萩原恵美", "緊急時連絡先 (続柄)": "母", "緊急時連絡先 (電話番号)": "08088266712", "仕事の傾向 (複数選択可)": "デスクワーク, 外歩きが多い, 立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "10:00:00", "勤務時間 (終了)": "21:00:00", "休日（月に何日か等）": "20", "通勤手段 (複数選択可)": "自転車, 電車, 徒歩", "通勤手段 (その他)": "徒歩送迎電車バス", "片道所要時間 (分)": "その都度異なる", "運動習慣": "ほとんどしない", "定期的に行っている運動の内容": "ウォーキング", "メンテナンスの目的 (複数選択可)": "体質改善, 前向きになりたい, その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "直感とインスピレーションを得る為", "メンテナンスを受けようと思ったきっかけ": "人生の分岐点になり自分の使命に生きるため", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "萩原恵美", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "30", "間食の頻度": "毎日", "好きな食べ物": "お寿司お肉お魚卵焼きハンバーグアイス", "嫌いな食べ物": "にんじんセロリ", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チーズ、チョコ、アイス、レタス", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お水", "カフェイン摂取頻度": "全く飲まない", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "10:00:00", "就寝時間": "1:00:00", "平均睡眠時間 (時間)": "８時間", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "30日", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "特になし", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "花粉症", "過去に治療した病気・事故 (病名・手術・通院歴)": "鼻骨骨折てんかん", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "特になし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "ワンデーファスティング", "ダイエット経験 (期間)": "1日", "ファスティング経験": "年1〜2回", "ファスティング時に気になった症状・不安点": "閃き", "健康づくり・ダイエットのために行っていること": "サラダ味噌汁を飲む", "サービス開始にあたり気になること": "特になし", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/16", "_name": "萩原彩絵", "_index": 13}, {"お名前": "北﨑愛子", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/16 17:56:04", "フリガナ": "キタザキアイコ", "性別": "女", "生年月日": "1983/08/24", "血液型": "A型", "身長 (cm)": "156", "体重 (kg)": "54", "ご職業": "個人事業主（健康・美容・エステ）", "ご住所 (都道府県名)": "兵庫県", "ご住所 (市区町村以下)": "豊岡市出石町福住1320-102", "お電話番号": "09050993375", "E-mail": "aiko.kitazaki@gmail.com", "緊急時連絡先 (氏名)": "大石麻実", "緊急時連絡先 (続柄)": "親友", "緊急時連絡先 (電話番号)": "08025458031", "仕事の傾向 (複数選択可)": "デスクワーク, 肉体労働, 家事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "21:00:00", "休日（月に何日か等）": "3日", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "なし", "運動習慣": "全くしない", "定期的に行っている運動の内容": "なし", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "自分を整え、周りにも良い影響を与えれる人になりたい。", "メンテナンスを受けようと思ったきっかけ": "ファスティングをしっかりして常に心身ともに良い状態でいたい。", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "旦花未倭", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "千葉さんと未倭さんのインスタライブを見ていて、本当に日本を立て直す方々や、心の在り方、運を良くするためにと仰っている事が心に響いて、小川先生のアンチファスティングだったのに、これはみんなやった方がいい‼️と仰っていて、素直にやってみたい‼️と思ったからです☺️💕", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "2回か3回", "間食の頻度": "1日に２回", "好きな食べ物": "フルーツ", "嫌いな食べ物": "青魚", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "水素水・漢方茶・サプリのドリンク", "カフェイン摂取頻度": "毎日", "飲酒頻度": "全く飲まない", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:30:00", "就寝時間": "23:30:00", "平均睡眠時間 (時間)": "6時間", "便通状況": "毎日", "日々のストレス度": "1", "生理の有無": "有", "生理周期 (日)": "26日から28日", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "川﨑病、急性腹膜炎、腸閉塞、肩の手術（病名が分かりません）、メニエール病", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "糖質抜きダイエット、食事制限ダイエット", "ダイエット経験 (期間)": "約3ヶ月", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "食事、水、体温維持、メンタルを整える事。", "サービス開始にあたり気になること": "なし", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "未確認", "ヒアリング実施日": "2026/02/15", "_name": "北﨑愛子", "_index": 14}, {"お名前": "山澤　剛", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/16 18:17:13", "フリガナ": "ヤマサワ　ツヨシ", "性別": "男", "生年月日": "1982/12/15", "血液型": "B型", "身長 (cm)": "169", "体重 (kg)": "62", "ご職業": "医療従事者", "ご住所 (都道府県名)": "兵庫県", "ご住所 (市区町村以下)": "川西市萩原台西1-72", "お電話番号": "09036202511", "E-mail": "tsuyono1215@yahoo.co.jp", "緊急時連絡先 (氏名)": "山澤　祥代", "緊急時連絡先 (続柄)": "妻", "緊急時連絡先 (電話番号)": "09057576229", "仕事の傾向 (複数選択可)": "立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "肉体労働ではないが身体はよく動かします", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "21:00:00", "休日（月に何日か等）": "4日", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "なし", "片道所要時間 (分)": "15分", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ジムで有酸素運動と筋トレ", "メンテナンスの目的 (複数選択可)": "体質改善, ファスティングをしてみたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "小川さんのオンラインサロンでファスティングについてお聞きして実際に体感してみたいと思い受けようと考えました", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "小川さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "週に1〜2程度", "間食の頻度": "ほぼしない", "好きな食べ物": "豚の生姜焼き", "嫌いな食べ物": "果物が全般苦手です", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "ナッツ類", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "冷たい緑茶", "カフェイン摂取頻度": "毎日", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:50:00", "就寝時間": "0:00:00", "平均睡眠時間 (時間)": "6時間程度", "便通状況": "毎日", "日々のストレス度": "1", "生理の有無": "無", "生理周期 (日)": "なし", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "緑内障の点眼薬", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "なし", "過去に治療した病気・事故 (病名・手術・通院歴)": "クローン病(経過観察で4〜5年)、緑内障(7年程度)", "現在治療中の病気・事故": "有", "現在治療中の病気・事故 (通院先)": "クローン病(大阪医科歯科大学病院)、緑内障(三谷眼科)", "現在治療中の病気・事故 (病名・治療内容)": "クローン病(治療は特になく経過観察として定期的に診察を受ける程度)、緑内障(点眼薬をしながら定期的な診察)", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "なし", "ダイエット経験 (期間)": "なし", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "定期的に運動するように意識している", "サービス開始にあたり気になること": "3月に健康診断があり、検便があります。ファスティング期間が当たれば固形便が出ないのでは？と日程が心配です", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/16", "_name": "山澤　剛", "_index": 15}, {"お名前": "鈴木沙織", "担当アテンダント名": "國生明香さん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/18 14:33:15", "フリガナ": "スズキサオリ", "性別": "女", "生年月日": "1987/09/09", "血液型": "O型", "身長 (cm)": "158.5", "体重 (kg)": "48.5", "ご職業": "パート", "ご住所 (都道府県名)": "群馬県", "ご住所 (市区町村以下)": "伊勢崎市境栄17-4", "お電話番号": "08031770309", "E-mail": "suyss0309@gmail.com", "緊急時連絡先 (氏名)": "鈴木悠路", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "08034720309", "仕事の傾向 (複数選択可)": "外歩きが多い", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "17:15:00", "休日（月に何日か等）": "12日前後", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "35分", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ストレッチ", "メンテナンスの目的 (複数選択可)": "その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "運をあげたい、より良い人生に、在り方を大切に、もっと器を広げたい", "メンテナンスを受けようと思ったきっかけ": "千葉さんとみわさんのzoom、運を最短、最速、最強に上げたいと思ったことと この環境の力をお借りしたいと思って、決断しました🥹✨", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "旦花　未倭さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "5回くらい", "間食の頻度": "1・2回", "好きな食べ物": "野菜、干し芋", "嫌いな食べ物": "油っぽいもの、酸化してるもの", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "おにぎり、干し芋、", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お水、コーヒー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "全く飲まない", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:00:00", "就寝時間": "21:30:00", "平均睡眠時間 (時間)": "8時間", "便通状況": "毎日", "日々のストレス度": "2", "生理の有無": "有", "生理周期 (日)": "28日", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "特になし、産後痔になり、ひどい時薬使います。", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "なし", "過去に治療した病気・事故 (病名・手術・通院歴)": "特に大きな病気なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "なし", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "食事、炭水化物抜き、運動（ランニング）", "ダイエット経験 (期間)": "数年単位", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "食べないのを我慢できるか、子供3人と旦那さんのご飯を作るので誘惑が心配。", "健康づくり・ダイエットのために行っていること": "ストレスを溜めない、睡眠、朝日を浴びる、楽しむ、ストレッチ", "サービス開始にあたり気になること": "特にないです！ 環境の力を借りて、習慣にしたいです🥹", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "未確認", "ヒアリング実施日": "2026/02/18", "_name": "鈴木沙織", "_index": 16}, {"お名前": "山崎　真由美", "担当アテンダント名": "よくわかりません。", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/19 3:33:22", "フリガナ": "ヤマザキ　マユミ", "性別": "女", "生年月日": "1973/06/10", "血液型": "A型", "身長 (cm)": "161", "体重 (kg)": "55", "ご職業": "美容系", "ご住所 (都道府県名)": "北海道", "ご住所 (市区町村以下)": "函館市深堀町　27-1", "お電話番号": "080-5585-1121", "E-mail": "miree-twins@i.softbank.jp", "緊急時連絡先 (氏名)": "山崎　祐嗣", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "090-6260-0430", "仕事の傾向 (複数選択可)": "デスクワーク, 立ち仕事, 家事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "13:00:00", "勤務時間 (終了)": "21:00:00", "休日（月に何日か等）": "月の半分", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "15分", "運動習慣": "全くしない", "定期的に行っている運動の内容": "なし", "メンテナンスの目的 (複数選択可)": "体質改善", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "誘われたのが1番", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "高橋卓郎さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "人生変わるという期待", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "月の半分", "間食の頻度": "毎日", "好きな食べ物": "サラダ、果物、スナック菓子", "嫌いな食べ物": "椎茸、シナモン系、ナンプラー系", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "ポテトチップスやさつまいもチップス、野菜チップス", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "フルーツティー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "全く飲まない", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "8:30:00", "就寝時間": "2:00:00", "平均睡眠時間 (時間)": "６〜7時間", "便通状況": "便秘薬使用", "日々のストレス度": "2", "生理の有無": "無", "生理周期 (日)": "なし", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "低血圧", "常備薬・普段飲んでいる薬": "トラムセット、コレステロール、胃薬", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "喘息", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "なし", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "有", "現在治療中の病気・事故 (通院先)": "整形外科", "現在治療中の病気・事故 (病名・治療内容)": "ヘルニア", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "耳ツボ、GLP1", "ダイエット経験 (期間)": "1年", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "お腹が空かないのか、甘いものを欲しくならないのか", "健康づくり・ダイエットのために行っていること": "健康食品（サプリメント）多摂取", "サービス開始にあたり気になること": "早く起きた経験の方が少ない", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/25", "_name": "山崎　真由美", "_index": 17}, {"お名前": "藤原紀子", "担当アテンダント名": "國生明香さん", "どのタイミングでの参加か （0期生、1期生など）": "１期生", "回答日": "2026/02/19 5:45:03", "フリガナ": "フジワラノリコ", "性別": "女", "生年月日": "1975/04/05", "血液型": "AB型", "身長 (cm)": "163", "体重 (kg)": "72", "ご職業": "英会話講師", "ご住所 (都道府県名)": "兵庫県", "ご住所 (市区町村以下)": "芦屋市大東町12-23-105", "お電話番号": "090-1955-7117", "E-mail": "noritamazou@gmail.com", "緊急時連絡先 (氏名)": "藤原良", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "090-8376-6892", "仕事の傾向 (複数選択可)": "デスクワーク, 立ち仕事, 家事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "10:00:00", "勤務時間 (終了)": "21:30:00", "休日（月に何日か等）": "2〜3日", "通勤手段 (複数選択可)": "自転車, 徒歩", "通勤手段 (その他)": "自転車　時々　車　または徒歩", "片道所要時間 (分)": "自転車15分（徒歩35分）", "運動習慣": "あまりしない", "定期的に行っている運動の内容": "ヨガ（千葉修司さんのフェラーリブッダの会）", "メンテナンスの目的 (複数選択可)": "痩せたい, ファスティングをしてみたい, 前向きになりたい, その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "コンフォートゾーンから抜け出す勇気と自信", "メンテナンスを受けようと思ったきっかけ": "旦花未倭さんのインスタライブ", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "旦花未倭さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "１０回", "間食の頻度": "2回", "好きな食べ物": "フライドポテト　お寿司", "嫌いな食べ物": "あなご", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チーズ　ポテトチップス", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "コーヒー　チューハイ", "カフェイン摂取頻度": "毎日", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:50:00", "就寝時間": "12:30:00", "平均睡眠時間 (時間)": "５時間２０分", "便通状況": "週に数回", "日々のストレス度": "4", "生理の有無": "有", "生理周期 (日)": "30", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "特になし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "腰椎椎間板ヘルニア", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "特になし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "置き換えダイエット", "ダイエット経験 (期間)": "1ヶ月", "ファスティング経験": "年3〜4回", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "よく噛んで食べる", "サービス開始にあたり気になること": "今よりさらに早く起きれるか（笑）", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/18", "_name": "藤原紀子", "_index": 18}, {"お名前": "関　加奈子", "担当アテンダント名": "國生明香さん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/19 14:09:15", "フリガナ": "セキ　カナコ", "性別": "女", "生年月日": "1981/05/07", "血液型": "AB型", "身長 (cm)": "158", "体重 (kg)": "57", "ご職業": "美容師", "ご住所 (都道府県名)": "福岡県", "ご住所 (市区町村以下)": "福岡市東区三苫4-4-31", "お電話番号": "090-4777-8855", "E-mail": "kanako.57.seki@gmail.com", "緊急時連絡先 (氏名)": "関　友聡", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09064236045", "仕事の傾向 (複数選択可)": "立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "10:00:00", "勤務時間 (終了)": "18:00:00", "休日（月に何日か等）": "10日", "通勤手段 (複数選択可)": "徒歩", "通勤手段 (その他)": "自宅サロンなので通勤なしです", "片道所要時間 (分)": "0分", "運動習慣": "あまりしない", "定期的に行っている運動の内容": "ウォーキング", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, 前向きになりたい, その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "自分の運を上げて夢を叶える事に近づけるなら、やってみたいなと思ったのと、沢山の人たちとの繋がりや、１ヶ月で終わりじゃなくてその後も「一緒に」という所が決め手になりました。", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "居ないです", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "未倭さんがみんなやった方が絶対いいって言ったからです✨", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "2回", "間食の頻度": "ほぼしない", "好きな食べ物": "刺身", "嫌いな食べ物": "激辛", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ・アーモンド", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お酒", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "毎日", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:00:00", "就寝時間": "22:00:00", "平均睡眠時間 (時間)": "8時間", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "30", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症, その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "猫・犬・ハウスダスト", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "パーソナルトレーニング", "ダイエット経験 (期間)": "3ヶ月", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "水素水・サプリ・ウォーキング", "サービス開始にあたり気になること": "ドキドキワクワク楽しみにしてます", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/19", "_name": "関　加奈子", "_index": 19}, {"お名前": "中村 恭子", "担当アテンダント名": "國生さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/19 14:52:33", "フリガナ": "ナカムラ キョウコ", "性別": "女", "生年月日": "1981/04/20", "血液型": "A型", "身長 (cm)": "155cm", "体重 (kg)": "61kg（もう少し増えたかもしれないです）", "ご職業": "4つをかけもち（美容業、飲食、夜職、パチンコ店員）", "ご住所 (都道府県名)": "大分県", "ご住所 (市区町村以下)": "大分市牧1028-2 Y.S桜坂21-206", "お電話番号": "09089120947", "E-mail": "n.k.m.t.0420@gmail.com", "緊急時連絡先 (氏名)": "時田 なるみ", "緊急時連絡先 (続柄)": "母", "緊急時連絡先 (電話番号)": "08090659537", "仕事の傾向 (複数選択可)": "立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "12:30:00", "休日（月に何日か等）": "ほぼないです", "通勤手段 (複数選択可)": "車, 電車", "通勤手段 (その他)": "ほぼ車ですが、たまに歩きます", "片道所要時間 (分)": "10分または1時間（仕事内容によります）", "運動習慣": "ほとんどしない", "定期的に行っている運動の内容": "今は何も出来てないです", "メンテナンスの目的 (複数選択可)": "痩せたい, ファスティングをしてみたい, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "どんな風に変わるのか、何がいいのかという好奇心。自分を変えたい、自立したい。良い環境に飛び込みたい、これを逃したら後悔というか、やっておけば良かったって思いそうだったから。", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "旦花 未倭さんのSNS", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "ほぼ毎日、スーパーとかコンビニのお弁当とか惣菜。冷凍食品などインスタント食品", "間食の頻度": "ほぼ毎日、何かしらチョコとか食べてる", "好きな食べ物": "お肉、チーズとかにんにくを使った料理", "嫌いな食べ物": "パクチーとか香草系", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ系、生理前だと特に甘いものコンビニスイーツ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "コーヒー、お酒を少し", "カフェイン摂取頻度": "毎日", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "8:00:00", "就寝時間": "2:00:00", "平均睡眠時間 (時間)": "5時間くらいだと思います", "便通状況": "毎日", "日々のストレス度": "4", "生理の有無": "有", "生理周期 (日)": "26日くらい", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "鎮痛薬", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "金属, 花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "橋本病、外痔核、脱腸", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "通院などしていません", "現在治療中の病気・事故 (病名・治療内容)": "橋本病ですが、経過観察で通院などしてないです", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "食べものを控えたり、炭水化物を控えたり、筋トレ", "ダイエット経験 (期間)": "ちょこちょこやってる感じです", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "頭痛や、低血糖", "健康づくり・ダイエットのために行っていること": "食事など改善しないといけないと思ってはいるけど、出来ていない", "サービス開始にあたり気になること": "頭痛薬を飲んでいいのかとか、起きれるか続けれるか", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "未確認", "ヒアリング実施日": "2026/02/23", "_name": "中村 恭子", "_index": 20}, {"お名前": "辻野真美", "担当アテンダント名": "さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "１期生", "回答日": "2026/02/19 16:19:35", "フリガナ": "ツジノマミ", "性別": "女", "生年月日": "1977/03/17", "血液型": "B型", "身長 (cm)": "159", "体重 (kg)": "50", "ご職業": "美容師", "ご住所 (都道府県名)": "岐阜県", "ご住所 (市区町村以下)": "岐阜市加納大黒町3-7 セントラルガーデンレジデンス岐阜加納603", "お電話番号": "09093377568", "E-mail": "mami.eastham@gmail.com", "緊急時連絡先 (氏名)": "辻野美紀", "緊急時連絡先 (続柄)": "妹", "緊急時連絡先 (電話番号)": "09080766531", "仕事の傾向 (複数選択可)": "立ち仕事, 肉体労働", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:30:00", "勤務時間 (終了)": "19:00:00", "休日（月に何日か等）": "週休2日", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "15分", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ゴルフ", "メンテナンスの目的 (複数選択可)": "前向きになりたい, その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "生活習慣を変えて運を上げ人生のステージを上げたい", "メンテナンスを受けようと思ったきっかけ": "大橋ケイさんと運命共同隊です。ケイさんの姿を見て。", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "大橋ケイ", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "週2回", "間食の頻度": "１日2回", "好きな食べ物": "芋", "嫌いな食べ物": "白ネギ", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "ポテトチップス", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お酒", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:50:00", "就寝時間": "11:30:00", "平均睡眠時間 (時間)": "５.６時間", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "今乱れています　４０日", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "ない", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "混合腫瘍", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "食事制限", "ダイエット経験 (期間)": "2週間", "ファスティング経験": "年1〜2回", "ファスティング時に気になった症状・不安点": "体力低下、ふらつき", "健康づくり・ダイエットのために行っていること": "ストレッチ　腸活", "サービス開始にあたり気になること": "睡魔", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/23", "_name": "辻野真美", "_index": 21}, {"お名前": "斉藤紗紀子", "担当アテンダント名": "國生明香さん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/19 20:50:11", "フリガナ": "サイトウサキコ", "性別": "女", "生年月日": "1990/01/21", "血液型": "O型", "身長 (cm)": "153", "体重 (kg)": "61", "ご職業": "ネイリスト", "ご住所 (都道府県名)": "北海道", "ご住所 (市区町村以下)": "亀田郡七飯町大川6丁目2-31アップヒルズII203", "お電話番号": "08019759623", "E-mail": "sacchanxxx21@docomo.ne.jp", "緊急時連絡先 (氏名)": "楢山圭子", "緊急時連絡先 (続柄)": "母", "緊急時連絡先 (電話番号)": "08060880845", "仕事の傾向 (複数選択可)": "デスクワーク", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "8:30:00", "勤務時間 (終了)": "18:00:00", "休日（月に何日か等）": "5", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "", "片道所要時間 (分)": "30", "運動習慣": "全くしない", "定期的に行っている運動の内容": "", "メンテナンスの目的 (複数選択可)": "前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "運を上げて人生を変えたいと思いました！", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "上野さゆりさん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "月の半分は外食です。", "間食の頻度": "ほぼ毎日", "好きな食べ物": "お寿司、ハンバーグ、スープカレー、焼肉、ラーメン、ケーキ", "嫌いな食べ物": "パクチー", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "肉、ラーメン", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "ビール、カフェラテ", "カフェイン摂取頻度": "毎日", "飲酒頻度": "毎日", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "7:00:00", "就寝時間": "1:00:00", "平均睡眠時間 (時間)": "6時間", "便通状況": "毎日", "日々のストレス度": "2", "生理の有無": "有", "生理周期 (日)": "27", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "無し", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "無し", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "無し", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "無し", "ダイエット経験 (期間)": "無し", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "腸内環境を整えること。", "サービス開始にあたり気になること": "ありません。", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/19", "_name": "斉藤紗紀子", "_index": 22}, {"お名前": "村瀬　保惠", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "1期生です", "回答日": "2026/02/19 22:07:08", "フリガナ": "ムラセ　ヤスエ", "性別": "女", "生年月日": "", "血液型": "AB型", "身長 (cm)": "152", "体重 (kg)": "48", "ご職業": "毛髪診断士・エステ", "ご住所 (都道府県名)": "岐阜県岐阜市東栄町", "ご住所 (市区町村以下)": "4-18", "お電話番号": "09073066290", "E-mail": "yasue7472@icloud.com", "緊急時連絡先 (氏名)": "村瀬　茂光", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09048571304", "仕事の傾向 (複数選択可)": "立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "10:00:00", "勤務時間 (終了)": "18:00:00", "休日（月に何日か等）": "8日", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "無し", "片道所要時間 (分)": "20分", "運動習慣": "ほとんどしない", "定期的に行っている運動の内容": "無し", "メンテナンスの目的 (複数選択可)": "痩せたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "新しい自分をみたいから", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "大橋　ケイ　さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "4.5回", "間食の頻度": "毎日", "好きな食べ物": "お寿司", "嫌いな食べ物": "油の多いもの", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "特になし", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "水", "カフェイン摂取頻度": "毎日", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:00:00", "就寝時間": "12:00:00", "平均睡眠時間 (時間)": "5時間", "便通状況": "毎日", "日々のストレス度": "2", "生理の有無": "無", "生理周期 (日)": "無し", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "無し", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "無し", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "無し", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "エステ", "ダイエット経験 (期間)": "6か月", "ファスティング経験": "年1〜2回", "ファスティング時に気になった症状・不安点": "無し", "健康づくり・ダイエットのために行っていること": "食べすぎない事", "サービス開始にあたり気になること": "特に無し", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/19", "_name": "村瀬　保惠", "_index": 23}, {"お名前": "本村ちか", "担当アテンダント名": "國生さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/19 23:38:00", "フリガナ": "モトムラチカ", "性別": "女", "生年月日": "", "血液型": "B型", "身長 (cm)": "163", "体重 (kg)": "54.5", "ご職業": "販売", "ご住所 (都道府県名)": "大阪府", "ご住所 (市区町村以下)": "大阪市住之江区新北島3-9-1-1002", "お電話番号": "07045601068", "E-mail": "alolo625@au.com", "緊急時連絡先 (氏名)": "本村六男", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09049869844", "仕事の傾向 (複数選択可)": "立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "10:00:00", "勤務時間 (終了)": "16:00:00", "休日（月に何日か等）": "週2〜3日", "通勤手段 (複数選択可)": "電車", "通勤手段 (その他)": "電車", "片道所要時間 (分)": "50分", "運動習慣": "全くしない", "定期的に行っている運動の内容": "無し", "メンテナンスの目的 (複数選択可)": "体質改善, ファスティングをしてみたい, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "自律したいのと思考のクセを変えたかったからです", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "無し", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "3〜4回", "間食の頻度": "仕事の休憩時間にチョコなどを少し食べます", "好きな食べ物": "お刺身", "嫌いな食べ物": "特に無し", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "特に無し", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お酒", "カフェイン摂取頻度": "毎日", "飲酒頻度": "毎日", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:00:00", "就寝時間": "12:00:00", "平均睡眠時間 (時間)": "6時間", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "無", "生理周期 (日)": "無し", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "無し", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "風邪", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "無し", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "無し", "ダイエット経験 (期間)": "無し", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "調味料など無添加にしてます", "サービス開始にあたり気になること": "ファスティングのタイミング", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/22", "_name": "本村ちか", "_index": 24}, {"お名前": "松岡　慶", "担当アテンダント名": "国生さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "１期生", "回答日": "2026/02/19 23:57:08", "フリガナ": "マツオカ　ケイ", "性別": "男", "生年月日": "1980/11/03", "血液型": "O型", "身長 (cm)": "173cm", "体重 (kg)": "69kg", "ご職業": "自営業", "ご住所 (都道府県名)": "福岡県", "ご住所 (市区町村以下)": "行橋市南大橋4-12-26", "お電話番号": "08017031497", "E-mail": "iwao1935@icloud.com", "緊急時連絡先 (氏名)": "松岡　絵美", "緊急時連絡先 (続柄)": "妻", "緊急時連絡先 (電話番号)": "08064308670", "仕事の傾向 (複数選択可)": "家事, その他", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "施術で体が前傾姿勢になる事が多い", "勤務時間 (開始)": "10:00:00", "勤務時間 (終了)": "22:00:00", "休日（月に何日か等）": "月曜日", "通勤手段 (複数選択可)": "徒歩", "通勤手段 (その他)": "なし", "片道所要時間 (分)": "1分", "運動習慣": "全くしない", "定期的に行っている運動の内容": "やっていない", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "痩せる。運を上げる", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "いない", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "20日", "間食の頻度": "間食多い", "好きな食べ物": "麺類、カレーライス", "嫌いな食べ物": "野菜", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "ポテトチップス", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お酒", "カフェイン摂取頻度": "毎日", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:00:00", "就寝時間": "23:30:00", "平均睡眠時間 (時間)": "7時間", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "無", "生理周期 (日)": "なし", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "なし", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "なし", "ダイエット経験 (期間)": "なし", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "なし", "サービス開始にあたり気になること": "朝が早起きできるか心配", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/03/01", "_name": "松岡　慶", "_index": 25}, {"お名前": "熊谷りさ", "担当アテンダント名": "さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/20 5:41:48", "フリガナ": "クマガイリサ", "性別": "女", "生年月日": "1981/10/18", "血液型": "A型", "身長 (cm)": "160", "体重 (kg)": "53キロ", "ご職業": "エステティシャン", "ご住所 (都道府県名)": "北海道", "ご住所 (市区町村以下)": "札幌市中央区宮の森4条12丁目4-1", "お電話番号": "08040057868", "E-mail": "lulua.miyanomori@gmail.com", "緊急時連絡先 (氏名)": "熊谷つよし", "緊急時連絡先 (続柄)": "熊谷剛志", "緊急時連絡先 (電話番号)": "08055476132", "仕事の傾向 (複数選択可)": "立ち仕事, 家事, その他", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "前屈み姿勢、左右差", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "16:00:00", "休日（月に何日か等）": "不定休", "通勤手段 (複数選択可)": "徒歩", "通勤手段 (その他)": "自宅", "片道所要時間 (分)": "0", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ピラティス", "メンテナンスの目的 (複数選択可)": "痩せたい, ファスティングをしてみたい, その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "気付けば5キロも太っていました…笑", "メンテナンスを受けようと思ったきっかけ": "断食にも瞑想にも興味があったので", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "上野さゆり", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "1〜3回", "間食の頻度": "毎日", "好きな食べ物": "和食、和菓子", "嫌いな食べ物": "無し", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "干し芋、子供達の余ったお菓子", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "水、コーヒー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:00:00", "就寝時間": "10:00:00", "平均睡眠時間 (時間)": "7時間", "便通状況": "毎日", "日々のストレス度": "2", "生理の有無": "有", "生理周期 (日)": "28〜30", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "花粉症, その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "なし", "ダイエット経験 (期間)": "なし", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "カフェイン抜くと頭痛がひどくなるので心配", "健康づくり・ダイエットのために行っていること": "疲れを溜め込みすぎない", "サービス開始にあたり気になること": "主人に秘密なこと笑", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/18", "_name": "熊谷りさ", "_index": 26}, {"お名前": "磯部吏菜", "担当アテンダント名": "國生明香さん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/20 5:48:19", "フリガナ": "イソベリナ", "性別": "女", "生年月日": "1989/05/30", "血液型": "A型", "身長 (cm)": "167", "体重 (kg)": "50", "ご職業": "アイリスト", "ご住所 (都道府県名)": "北海道", "ご住所 (市区町村以下)": "札幌市豊平区平岸四条二丁目6-30ラピス豊平公園ステーションサイド706", "お電話番号": "09052217036", "E-mail": "rinayamazaki@icloud.com", "緊急時連絡先 (氏名)": "山崎文美", "緊急時連絡先 (続柄)": "母", "緊急時連絡先 (電話番号)": "090 9520 7961", "仕事の傾向 (複数選択可)": "その他", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "施術中は座っています。", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "16:00:00", "休日（月に何日か等）": "9〜10回", "通勤手段 (複数選択可)": "電車, 徒歩", "通勤手段 (その他)": "なし", "片道所要時間 (分)": "30分", "運動習慣": "あまりしない", "定期的に行っている運動の内容": "なし", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "全て自分が挑戦したことのないプログラムだったので、初めての事にトライしたいと思いました。", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "上野さゆりさん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "５回位", "間食の頻度": "あまりしない", "好きな食べ物": "お寿司", "嫌いな食べ物": "なし", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "カニカマ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "コーヒー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:00:00", "就寝時間": "23:00:00", "平均睡眠時間 (時間)": "6〜7時間", "便通状況": "毎日", "日々のストレス度": "2", "生理の有無": "有", "生理周期 (日)": "30日位", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "金属", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "鉄欠乏性貧血", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "なし", "ダイエット経験 (期間)": "なし", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "食べ過ぎた翌日はあまり食べないようにしてる事位と、お風呂上がりにストレッチしてます。", "サービス開始にあたり気になること": "なし", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/03/01", "_name": "磯部吏菜", "_index": 27}, {"お名前": "松岡聖子", "担当アテンダント名": "さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/20 8:55:32", "フリガナ": "マツオカセイコ", "性別": "女", "生年月日": "1982/08/30", "血液型": "O型", "身長 (cm)": "164", "体重 (kg)": "47", "ご職業": "サロン経営", "ご住所 (都道府県名)": "熊本県", "ご住所 (市区町村以下)": "熊本市東区戸島西1-32-45", "お電話番号": "09010817306", "E-mail": "mt.527.ms@icloud.com", "緊急時連絡先 (氏名)": "松岡貴久", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09073928256", "仕事の傾向 (複数選択可)": "その他", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "サロン業務", "勤務時間 (開始)": "10:00:00", "勤務時間 (終了)": "17:00:00", "休日（月に何日か等）": "月12", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "自転車", "片道所要時間 (分)": "10分", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ピラティス", "メンテナンスの目的 (複数選択可)": "前向きになりたい, その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "思考力、判断力の速度を上げたい！", "メンテナンスを受けようと思ったきっかけ": "挑戦、思考を変えたいから", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "みわさん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "月5回", "間食の頻度": "1日１回", "好きな食べ物": "米", "嫌いな食べ物": "小麦", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "ナッツ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "甘酒", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:00:00", "就寝時間": "23:00:00", "平均睡眠時間 (時間)": "7", "便通状況": "毎日", "日々のストレス度": "4", "生理の有無": "有", "生理周期 (日)": "30", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "なし", "ダイエット経験 (期間)": "なし", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "ピラティス", "サービス開始にあたり気になること": "なし", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/20", "_name": "松岡聖子", "_index": 28}, {"お名前": "山内亜巳", "担当アテンダント名": "こくしょうさやかさん", "どのタイミングでの参加か （0期生、1期生など）": "1期", "回答日": "2026/02/20 9:34:03", "フリガナ": "やまうち　あみ", "性別": "女", "生年月日": "1986/03/22", "血液型": "AB型", "身長 (cm)": "160", "体重 (kg)": "60", "ご職業": "ネイリスト講師", "ご住所 (都道府県名)": "愛知県", "ご住所 (市区町村以下)": "豊田市高原町3-24-3", "お電話番号": "09027728303", "E-mail": "sute.rate@gmail.com", "緊急時連絡先 (氏名)": "山内篤", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09051127137", "仕事の傾向 (複数選択可)": "デスクワーク", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:30:00", "勤務時間 (終了)": "23:00:00", "休日（月に何日か等）": "2", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "10分", "運動習慣": "あまりしない", "定期的に行っている運動の内容": "バレー", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "強運になりたい、学び、", "メンテナンスを受けようと思ったきっかけ": "自分が変化することで生徒さんにも良い影響を与えてあげられると思った", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "みわさんのインスタ", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "3", "間食の頻度": "毎日2", "好きな食べ物": "ご飯", "嫌いな食べ物": "牛乳", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "コーヒー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "付き合い程度", "喫煙": "吸う", "喫煙する場合 (1日あたり ○本)": "10", "起床時間": "7:00:00", "就寝時間": "2:00:00", "平均睡眠時間 (時間)": "5", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "28", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "サプリ", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "運動", "ダイエット経験 (期間)": "半年", "ファスティング経験": "年1〜2回", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "運動", "サービス開始にあたり気になること": "禁煙頑張ります", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/20", "_name": "山内亜巳", "_index": 29}, {"お名前": "野村奈津子", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/20 9:45:28", "フリガナ": "ノムラナツコ", "性別": "女", "生年月日": "1976/07/07", "血液型": "B型", "身長 (cm)": "155", "体重 (kg)": "50", "ご職業": "エステティシャン", "ご住所 (都道府県名)": "神奈川県", "ご住所 (市区町村以下)": "横浜市港南区東芹が谷13-5-610", "お電話番号": "09035954895", "E-mail": "kyou-natsu.0707@ezweb.ne.jp", "緊急時連絡先 (氏名)": "野村太一", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09034328901", "仕事の傾向 (複数選択可)": "デスクワーク, 立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "16:00:00", "休日（月に何日か等）": "特に決まってません", "通勤手段 (複数選択可)": "徒歩", "通勤手段 (その他)": "バス", "片道所要時間 (分)": "20分", "運動習慣": "ほとんどしない", "定期的に行っている運動の内容": "フラをたまに", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "やった事ないことに挑戦したかった！", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "千葉修司", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "お昼コンビニかお弁当、外食はたまに", "間食の頻度": "ほぼ毎日", "好きな食べ物": "たまご、辛いもの、鯛のお刺身、甲殻類", "嫌いな食べ物": "パセリ", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お水とコーヒーとお酒", "カフェイン摂取頻度": "毎日", "飲酒頻度": "毎日", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:00:00", "就寝時間": "23:00:00", "平均睡眠時間 (時間)": "6〜7時間", "便通状況": "週に数回", "日々のストレス度": "1", "生理の有無": "有", "生理周期 (日)": "26日", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "なし", "ダイエット経験 (期間)": "なし", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "ファスティングしても仕事が出来るか？", "健康づくり・ダイエットのために行っていること": "バランスの良い食事", "サービス開始にあたり気になること": "3月のファスティングの日にちは決まっていますか？", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/27", "_name": "野村奈津子", "_index": 30}, {"お名前": "中島啓士郎", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/20 10:28:16", "フリガナ": "ナカシマケイシロウ", "性別": "男", "生年月日": "1990/08/01", "血液型": "A型", "身長 (cm)": "168", "体重 (kg)": "70", "ご職業": "アスレティックトレーナー", "ご住所 (都道府県名)": "兵庫県", "ご住所 (市区町村以下)": "神戸市須磨区北町2-3-12-301", "お電話番号": "08039489793", "E-mail": "k.nakashi1990@gmail.com", "緊急時連絡先 (氏名)": "中島泉", "緊急時連絡先 (続柄)": "妻", "緊急時連絡先 (電話番号)": "09056636086", "仕事の傾向 (複数選択可)": "肉体労働", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "20:00:00", "休日（月に何日か等）": "5日", "通勤手段 (複数選択可)": "自転車, 車, 電車", "通勤手段 (その他)": "行き先によりバラバラ", "片道所要時間 (分)": "30分", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ウエイトトレーニング", "メンテナンスの目的 (複数選択可)": "前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "直感", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "小川哲広", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "週4", "間食の頻度": "1回", "好きな食べ物": "寿司", "嫌いな食べ物": "なし", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "ナッツ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お酒", "カフェイン摂取頻度": "毎日", "飲酒頻度": "毎日", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:00:00", "就寝時間": "0:00:00", "平均睡眠時間 (時間)": "6", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "無", "生理周期 (日)": "なし", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "なし", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "なし", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "なし", "ダイエット経験 (期間)": "なし", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "ウエイトトレーニング", "サービス開始にあたり気になること": "なし", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/20", "_name": "中島啓士郎", "_index": 31}, {"お名前": "佐藤博子", "担当アテンダント名": "國生　明香　さん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/20 10:32:38", "フリガナ": "サトウヒロコ", "性別": "女", "生年月日": "1970/05/21", "血液型": "O型", "身長 (cm)": "152", "体重 (kg)": "57", "ご職業": "着付け講師・保険営業", "ご住所 (都道府県名)": "神奈川県", "ご住所 (市区町村以下)": "川崎市宮前区宮崎2-6-25-307", "お電話番号": "090-9301-8370", "E-mail": "hiro.rink0521@gmail.com", "緊急時連絡先 (氏名)": "佐藤昌浩", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "080 5654 3274", "仕事の傾向 (複数選択可)": "外歩きが多い, 立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "平日は保険営業・週末は着付け授業", "勤務時間 (開始)": "9:30:00", "勤務時間 (終了)": "17:00:00", "休日（月に何日か等）": "1〜2日", "通勤手段 (複数選択可)": "電車", "通勤手段 (その他)": "電車", "片道所要時間 (分)": "25分", "運動習慣": "ほとんどしない", "定期的に行っている運動の内容": "月に2〜3日　ストレッチ教室", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "前向きな方々の考えや行動を知りたいです", "メンテナンスを受けようと思ったきっかけ": "千葉さん、旦過さんのインスタライブをみて、釈迦メゾットが気になりました。", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "いません", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "3〜4回", "間食の頻度": "週に3〜4回", "好きな食べ物": "野菜・魚・お肉", "嫌いな食べ物": "なし", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "焼き菓子", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お酒・コーヒー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "毎日", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:30:00", "就寝時間": "12:30:00", "平均睡眠時間 (時間)": "６時間", "便通状況": "毎日", "日々のストレス度": "1", "生理の有無": "無", "生理周期 (日)": "閉経しています", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "食事を制限する", "ダイエット経験 (期間)": "半年", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "出来るだけ、地元で取れた野菜や添加物の少ないものを食べる。水素水を飲む。", "サービス開始にあたり気になること": "マスタードリンクの利用頻度", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/23", "_name": "佐藤博子", "_index": 32}, {"お名前": "山下直美", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/20 10:44:55", "フリガナ": "ヤマシタナオミ", "性別": "女", "生年月日": "1965/07/20", "血液型": "B型", "身長 (cm)": "162", "体重 (kg)": "61", "ご職業": "自営業", "ご住所 (都道府県名)": "宮崎県", "ご住所 (市区町村以下)": "日南市瀬西2-4-4", "お電話番号": "09030166968", "E-mail": "miikai@yahoo.co.jp", "緊急時連絡先 (氏名)": "山下隆義", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09031907023", "仕事の傾向 (複数選択可)": "肉体労働", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "17:00:00", "休日（月に何日か等）": "6日", "通勤手段 (複数選択可)": "徒歩", "通勤手段 (その他)": "自宅サロン", "片道所要時間 (分)": "0分", "運動習慣": "あまりしない", "定期的に行っている運動の内容": "ウォーキング", "メンテナンスの目的 (複数選択可)": "その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "運を上げるため", "メンテナンスを受けようと思ったきっかけ": "今までの自分を見つめて直し、自分を変えたい", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "旦花未倭さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "4回くらい", "間食の頻度": "週1回くらい", "好きな食べ物": "果物", "嫌いな食べ物": "特になし", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコレート", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "白湯", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:30:00", "就寝時間": "22:30:00", "平均睡眠時間 (時間)": "7時間", "便通状況": "週に数回", "日々のストレス度": "3", "生理の有無": "無", "生理周期 (日)": "なし", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "半月板損傷手術", "現在治療中の病気・事故": "有", "現在治療中の病気・事故 (通院先)": "宮崎県日南市南郷病院", "現在治療中の病気・事故 (病名・治療内容)": "無呼吸症候群", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "ファスティング", "ダイエット経験 (期間)": "1年間", "ファスティング経験": "年3〜4回", "ファスティング時に気になった症状・不安点": "特になし", "健康づくり・ダイエットのために行っていること": "ウォーキング", "サービス開始にあたり気になること": "特にありません", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/27", "_name": "山下直美", "_index": 33}, {"お名前": "長尾きみえ", "担当アテンダント名": "國生明香さん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/20 11:31:51", "フリガナ": "ナガオキミエ", "性別": "女", "生年月日": "1972/11/08", "血液型": "B型", "身長 (cm)": "170", "体重 (kg)": "58", "ご職業": "パート(寺)", "ご住所 (都道府県名)": "兵庫県", "ご住所 (市区町村以下)": "西宮市平木町3-31-502", "お電話番号": "08034981795", "E-mail": "yknag0056@gmail.com", "緊急時連絡先 (氏名)": "長尾芳明", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "080 3327 1141", "仕事の傾向 (複数選択可)": "デスクワーク, 肉体労働", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "8:50:00", "勤務時間 (終了)": "17:05:00", "休日（月に何日か等）": "18日", "通勤手段 (複数選択可)": "電車", "通勤手段 (その他)": "電車", "片道所要時間 (分)": "40分", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ヨガ", "メンテナンスの目的 (複数選択可)": "体質改善, ファスティングをしてみたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "千葉さんが経由で知り、尊敬する千葉さんも認め、実績もある素晴らしい方と思いました。", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "千葉修司さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "4回程", "間食の頻度": "1日1〜2回ほど", "好きな食べ物": "身沢山スープ、辛いもの", "嫌いな食べ物": "牡蠣、貝類", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "ビール、牛乳、コーヒー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "毎日", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:10:00", "就寝時間": "1:00:00", "平均睡眠時間 (時間)": "5時間ほど", "便通状況": "週に数回", "日々のストレス度": "2", "生理の有無": "無", "生理周期 (日)": "閉経", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "高血圧", "常備薬・普段飲んでいる薬": "アムロジピン", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "花粉症, 喘息", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "1型糖尿病", "現在治療中の病気・事故": "有", "現在治療中の病気・事故 (通院先)": "いまいクリニック", "現在治療中の病気・事故 (病名・治療内容)": "1型糖尿病", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "減食、置き換えダイエット", "ダイエット経験 (期間)": "1ヶ月", "ファスティング経験": "年1〜2回", "ファスティング時に気になった症状・不安点": "職場では周りに気を使うことがあった", "健康づくり・ダイエットのために行っていること": "食事内容のバランス、適度な運動", "サービス開始にあたり気になること": "持病のこと", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/03/01", "_name": "長尾きみえ", "_index": 34}, {"お名前": "辻野真美", "担当アテンダント名": "國生明香さん", "どのタイミングでの参加か （0期生、1期生など）": "１期生", "回答日": "2026/02/20 11:44:06", "フリガナ": "ツジノマミ", "性別": "女", "生年月日": "1977/03/17", "血液型": "B型", "身長 (cm)": "159", "体重 (kg)": "49", "ご職業": "美容師", "ご住所 (都道府県名)": "岐阜県", "ご住所 (市区町村以下)": "岐阜市加納大黒町3-7セントラルガーデンレジデンス岐阜加納603", "お電話番号": "09093377568", "E-mail": "mami.eastham@gmail.com", "緊急時連絡先 (氏名)": "辻野美紀", "緊急時連絡先 (続柄)": "妹", "緊急時連絡先 (電話番号)": "090 8076 6531", "仕事の傾向 (複数選択可)": "立ち仕事, 肉体労働", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "10:00:00", "勤務時間 (終了)": "19:00:00", "休日（月に何日か等）": "月２回", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "１５分", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ゴルフ", "メンテナンスの目的 (複数選択可)": "体質改善, ファスティングをしてみたい, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "運を味方にできる週間や学びを受けたいです", "メンテナンスを受けようと思ったきっかけ": "大橋ケイさんのオススメと変化、miwaさんの朝インスタライブの学びです。", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "大橋ケイ", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "週３回", "間食の頻度": "１日　1から２回", "好きな食べ物": "芋　蕎麦", "嫌いな食べ物": "白ネギ　パクチー", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "ポテトチップス", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "お酒", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:50:00", "就寝時間": "11:30:00", "平均睡眠時間 (時間)": "5.6時間", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "45日くらい", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "すぎ、ひのき、ブタクサ", "過去に治療した病気・事故 (病名・手術・通院歴)": "混合腫瘍", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "なし", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "食事制限", "ダイエット経験 (期間)": "2週日間", "ファスティング経験": "年1〜2回", "ファスティング時に気になった症状・不安点": "体力低下、", "健康づくり・ダイエットのために行っていること": "腸活", "サービス開始にあたり気になること": "なし", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "未確認", "ヒアリング実施日": "2026/02/22", "_name": "辻野真美", "_index": 35}, {"お名前": "江崎礼佳", "担当アテンダント名": "國生明香さん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/20 16:25:40", "フリガナ": "エザキアヤカ", "性別": "女", "生年月日": "1992/03/31", "血液型": "O型", "身長 (cm)": "161センチ", "体重 (kg)": "56キロ", "ご職業": "支援員", "ご住所 (都道府県名)": "長野県", "ご住所 (市区町村以下)": "塩尻市宗賀2641", "お電話番号": "09030824331", "E-mail": "ayaka.19920331@gmail.com", "緊急時連絡先 (氏名)": "江崎清美", "緊急時連絡先 (続柄)": "母", "緊急時連絡先 (電話番号)": "09069286190", "仕事の傾向 (複数選択可)": "デスクワーク, 立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "8:30:00", "勤務時間 (終了)": "15:30:00", "休日（月に何日か等）": "土日", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "40分", "運動習慣": "ほとんどしない", "定期的に行っている運動の内容": "なし", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "未倭さんに憧れているからです！", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "旦花未倭さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "1回くらい", "間食の頻度": "2日に1回", "好きな食べ物": "シチュー・パン", "嫌いな食べ物": "辛いもの", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "コーヒー", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:00:00", "就寝時間": "21:00:00", "平均睡眠時間 (時間)": "6時間", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "28日", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "低血圧", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "貧血", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "なし", "ダイエット経験 (期間)": "なし", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "ストレッチ", "サービス開始にあたり気になること": "週2回夜バイトもしているため（20〜1時）、 起きれるか心配です。", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/23", "_name": "江崎礼佳", "_index": 36}, {"お名前": "村上拓斗", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/20 21:08:17", "フリガナ": "ムラカミタクト", "性別": "男", "生年月日": "1995/09/07", "血液型": "A型", "身長 (cm)": "171", "体重 (kg)": "79", "ご職業": "公務員", "ご住所 (都道府県名)": "北海道", "ご住所 (市区町村以下)": "釧路町別保7丁目38番地", "お電話番号": "090-6990-4530", "E-mail": "tm.5123@icloud.com", "緊急時連絡先 (氏名)": "村上あやね", "緊急時連絡先 (続柄)": "妻", "緊急時連絡先 (電話番号)": "090-6874-7421", "仕事の傾向 (複数選択可)": "肉体労働", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "8:45:00", "勤務時間 (終了)": "8:45:00", "休日（月に何日か等）": "10日", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "10", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ウエイトトレーニング", "メンテナンスの目的 (複数選択可)": "その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "ファスティングをする事で得られる効果を自分の体で体感してみたい", "メンテナンスを受けようと思ったきっかけ": "同上", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "小川哲広", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "5日程", "間食の頻度": "毎日2〜3時間おき", "好きな食べ物": "刺身", "嫌いな食べ物": "アボカド", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "プロテイン、餅", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "コーヒー、お茶", "カフェイン摂取頻度": "毎日", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "7:00:00", "就寝時間": "12:00:00", "平均睡眠時間 (時間)": "7", "便通状況": "毎日", "日々のストレス度": "4", "生理の有無": "無", "生理周期 (日)": "なし", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "食べ物", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "脳挫傷", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "食事管理", "ダイエット経験 (期間)": "3ヶ月程度", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "ウエイトトレーニングと食事管理", "サービス開始にあたり気になること": "ファスティング前と後の食事のとり方のイメージがあまりできていません", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/25", "_name": "村上拓斗", "_index": 37}, {"お名前": "藤田佳代", "担当アテンダント名": "國生さやか　さん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/21 0:58:35", "フリガナ": "フジタカヨ", "性別": "女", "生年月日": "1994/10/19", "血液型": "AB型", "身長 (cm)": "165", "体重 (kg)": "53", "ご職業": "看護師", "ご住所 (都道府県名)": "大阪府", "ご住所 (市区町村以下)": "門真市御堂町15-2-209", "お電話番号": "08038138338", "E-mail": "kayopai10@gmail.com", "緊急時連絡先 (氏名)": "藤田明子", "緊急時連絡先 (続柄)": "母", "緊急時連絡先 (電話番号)": "09036268348", "仕事の傾向 (複数選択可)": "肉体労働, その他", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "夜勤専従のため、18時から9時勤務(仮眠は少しできます)", "勤務時間 (開始)": "18:00:00", "勤務時間 (終了)": "9:00:00", "休日（月に何日か等）": "8日", "通勤手段 (複数選択可)": "自転車, 電車", "通勤手段 (その他)": "なし", "片道所要時間 (分)": "30分〜1時間", "運動習慣": "あまりしない", "定期的に行っている運動の内容": "ホームローラー", "メンテナンスの目的 (複数選択可)": "ファスティングをしてみたい, 前向きになりたい, その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "運をあげたい、直感力を鍛えたい", "メンテナンスを受けようと思ったきっかけ": "みわさんと千葉さんに魅力を感じた。釈迦メソッドを聞いたとき、入りたいという気持ちがずっとあった。違う環境に飛び込みたいと思ったから。", "来店・申込のきっかけ": "その他", "紹介者名 (ご紹介の場合)": "1月22日のセミナーで知りました", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "1月22日のセミナーで具体的に知りました", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "3回程度(控えてます)", "間食の頻度": "週に3〜4回", "好きな食べ物": "お肉、ラーメン、カレー、チーズ", "嫌いな食べ物": "アボカド、生卵", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ、チーズ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "コーヒー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "7:00:00", "就寝時間": "1:00:00", "平均睡眠時間 (時間)": "6〜7時間", "便通状況": "週に数回", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "28", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "なし", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "なし", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "食事改善", "ダイエット経験 (期間)": "３ヶ月", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "ダイエットサプリ内服、お水３リットル、補整下着着用", "サービス開始にあたり気になること": "起床時間などは、全て休みの日を記入しています。夜勤専従なので、リアルタイムでzoom参加できる回数が少なくなるかと思います。 着いていけるか少し不安ですが、工夫してやりきります！", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/21", "_name": "藤田佳代", "_index": 38}, {"お名前": "二宮光代", "担当アテンダント名": "國生さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "釈迦メソッド一期生", "回答日": "2026/02/21 14:10:46", "フリガナ": "ニノミヤミツヨ", "性別": "女", "生年月日": "1978/10/03", "血液型": "A型", "身長 (cm)": "161cm", "体重 (kg)": "46kg", "ご職業": "ベビーシッター(保育士)", "ご住所 (都道府県名)": "東京都", "ご住所 (市区町村以下)": "目黒区中央町1-4-1", "お電話番号": "09075760324", "E-mail": "figaro.0324@gmail.com", "緊急時連絡先 (氏名)": "野々山嘉人", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "08020796230", "仕事の傾向 (複数選択可)": "家事, その他", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "お子様のお世話や送迎や家事のお手伝いをしています。", "勤務時間 (開始)": "10:00:00", "勤務時間 (終了)": "17:30:00", "休日（月に何日か等）": "月に10日くらい(勤務時間もまちまちでして、8:00-17:00とかの日もあったり、10:00-17:00の日が割と多いです。)", "通勤手段 (複数選択可)": "自転車", "通勤手段 (その他)": "自転車", "片道所要時間 (分)": "色んなお家に行っており、片道15-30分くらいのお客様まで色々です。", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ホットヨガ", "メンテナンスの目的 (複数選択可)": "体質改善, 前向きになりたい, その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "自分自身もファスティングやヨガ瞑想を深く知り、お客様でもファスティングに興味を持たれてら方がいらっしゃるので、いずれサポートできる側にもなりたいです。", "メンテナンスを受けようと思ったきっかけ": "まずは自分自身と向き合い変わりたいです。それを実現できたら、これから多くの方々にも広めて一人でも多くの方を幸せに導きたいです。まずは自分からだと思っております。", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "千葉先生(直接紹介された訳ではないです)", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "昨年10月から千葉先生のフェラーリとブッタの会に入会しました。人生で初めてこのようなコミュニティに参加して、こんな世界が毎朝繰り広げられていたんだ…と衝撃でした。それからあれよあれよと経営塾4期生に入る流れになり、今回釈迦メソッドにも申し込みさせていただきました。昨年末からみわさんとさゆりさんのインスタをフォローしてライブを拝見させていただいており、お若いのに素晴らしい方々だと思い、素直に学ばせていただきたいと思っておりました。", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "8回くらい", "間食の頻度": "週に2回くらい", "好きな食べ物": "トマト、梅干し、お米(玄米、雑穀米、麦、白米なんでも好きです)", "嫌いな食べ物": "しいたけ、ゴーヤ、辛い物が苦手です。", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "頻繁には食べませんが、チョコやケーキも好きです。週に一回も食べないです。", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "産後からコーヒーの香りが好きになり、元々カフェインが入っていると眠れなくなるので、カフェインレスコーヒーに豆乳とハチミツ少しか、オーツミルクでラテにして一日一杯飲みます。飲めない日もあり、週に5回くらいだと思います。", "カフェイン摂取頻度": "全く飲まない", "飲酒頻度": "全く飲まない", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:45:00", "就寝時間": "22:00:00", "平均睡眠時間 (時間)": "7時間くらい", "便通状況": "週に数回", "日々のストレス度": "4", "生理の有無": "有", "生理周期 (日)": "28-30日", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "低血圧", "常備薬・普段飲んでいる薬": "無し", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "アレルギーはありません！", "過去に治療した病気・事故 (病名・手術・通院歴)": "25年くらい前に盲腸になり、入院しましたが手術ではなく薬で散らしました。", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "無し", "現在治療中の病気・事故 (病名・治療内容)": "無し", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "中学二年生の時に一年で(45キロ→55キロ)と10キロ太ったことがあり、久しぶりに会った友人のお兄ちゃんに『おまえどしたん！？』と言われたのがショックで目が覚めて、その当時ダイエットの仕方を知らず、親にも相談できずにバレリーナが体重調節で吐き戻している…と言うテレビか本か何かを見て、食べたら吐くを繰り返して一年で48キロまで戻りました。大人になるまで誰にも話した事がなくて、摂食障害だったと大人になり知りました。でもそれからはずっとリバウンドもほぼしておらずずっと47-48キロくらいを30年以上保っています。", "ダイエット経験 (期間)": "中学二年生から三年生にかけての一年間", "ファスティング経験": "それ以上", "ファスティング時に気になった症状・不安点": "3年前にプロラボのファスティングを指導者の元で食事の指導もしていただきながら3ヶ月続けてやった事がありました。 効果があったようななかったような…いまいちなまま時が過ぎていましたが、今回千葉先生のフェラーリブッタの会に入り、マスタードリンクが手元にいただけたので10月から毎月定期的に３日間や５日間のファスティングをしています。 元々体重が47キロとか48キロくらいあったのですが、年明けくらいからずっと46キロくらいでそれを切ってしまう事もあり、ちょっと体重はこれ以上減らないか…は心配していました。", "健康づくり・ダイエットのために行っていること": "昔から汗をかく事が苦手だったので、ホットヨガに通っています。 30歳くらいから35歳くらいまでいろんなヨガに通っていたのですが、2匹目の犬を飼った事や仕事もどんどん忙しくなりヨガを辞めてしまっていました。 昨年から、息子も小学生になり朝早く学校に行ってくれるようになったので、朝の仕事前の時間や週末を利用して10年ぶりくらいにまたホットヨガに通い始めていたところに千葉先生のフェラーリブッタの会にも入会できて、やはり運動を始めるといろんな運が動いた実感がありました🥹", "サービス開始にあたり気になること": "今仕事が週５くらいで朝から夕方までや、週末も仕事が入る事があり、毎日ゆっくり散歩をする時間はほぼありません😭 ホットヨガには週に2回は行けるように心がけています。 仕事に行くのも自転車を利用しているため、一日7500歩を歩くのが難しいそうです😭", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/21", "_name": "二宮光代", "_index": 39}, {"お名前": "稲垣和美", "担当アテンダント名": "坂本明子", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/21 16:27:31", "フリガナ": "イナガキカズミ", "性別": "女", "生年月日": "1974/10/29", "血液型": "A型", "身長 (cm)": "162", "体重 (kg)": "60", "ご職業": "介護士", "ご住所 (都道府県名)": "兵庫県", "ご住所 (市区町村以下)": "たつの市揖西町土師966-22.23", "お電話番号": "09011321591", "E-mail": "guccisankazu@gmail.com", "緊急時連絡先 (氏名)": "稲垣真幸", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09011578402", "仕事の傾向 (複数選択可)": "デスクワーク, 肉体労働", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "介護の仕事しているので腰に負担ある", "勤務時間 (開始)": "8:30:00", "勤務時間 (終了)": "19:00:00", "休日（月に何日か等）": "4〜8回程度", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車のみ", "片道所要時間 (分)": "40分", "運動習慣": "あまりしない", "定期的に行っている運動の内容": "ウォーキング、ジム", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "幸福度をあげたい､環境を変えたい", "メンテナンスを受けようと思ったきっかけ": "参加した人の感想を聞いて参加したいと思った", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "坂本明子", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "週3、4回程度", "間食の頻度": "週３回程度", "好きな食べ物": "肉、魚料理全般好き", "嫌いな食べ物": "チーズ、牛乳", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "パン、チョコ菓子", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "コーヒー、お酒", "カフェイン摂取頻度": "毎日", "飲酒頻度": "毎日", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:00:00", "就寝時間": "23:00:00", "平均睡眠時間 (時間)": "5.6時間", "便通状況": "週に数回", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "28.30周期", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "喘息症状ある時のみ服用", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症, 喘息", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "無し", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "無し", "現在治療中の病気・事故 (病名・治療内容)": "無し", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "無し", "ダイエット経験 (期間)": "無し", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "空腹が我慢できるかと心配", "健康づくり・ダイエットのために行っていること": "歩く、ジム", "サービス開始にあたり気になること": "朝の身支度する時間間に合うか心配 家族朝ごはん準備、お弁当作りがあるから", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/03/07", "_name": "稲垣和美", "_index": 40}, {"お名前": "秋元 悠起子", "担当アテンダント名": "國生明花", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/24 16:17:31", "フリガナ": "アキモト ユキコ", "性別": "女", "生年月日": "1985/02/19", "血液型": "A型", "身長 (cm)": "172", "体重 (kg)": "62", "ご職業": "ネイル＆マツエクサロンのオーナー", "ご住所 (都道府県名)": "埼玉県", "ご住所 (市区町村以下)": "さいたま市浦和区高砂4-18-16", "お電話番号": "08010740430", "E-mail": "vanilla0219vanilla@gmail.com", "緊急時連絡先 (氏名)": "秋元宏章", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09010483877", "仕事の傾向 (複数選択可)": "デスクワーク", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "ネイリストとアイリストのプレイヤー件、オーナーの仕事をしています。", "勤務時間 (開始)": "10:30:00", "勤務時間 (終了)": "16:00:00", "休日（月に何日か等）": "基本的に土日祝日を休みとしているが、今は娘の習い事で休みという休みはありません。", "通勤手段 (複数選択可)": "車, 電車", "通勤手段 (その他)": "車もしくは電車", "片道所要時間 (分)": "60分", "運動習慣": "ほとんどしない", "定期的に行っている運動の内容": "運動はしないが、仕事柄首が痛くなりやすいので、首のメンテナンスの為にローラーなどを使っています", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "変わりたいと思ったから", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "旦花未倭さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "運を上げたかったから", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "20日間くらい食べます。", "間食の頻度": "多いです。", "好きな食べ物": "フルーツ", "嫌いな食べ物": "納豆・梅干し", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ、お煎餅", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "特になし、お水を飲みます。", "カフェイン摂取頻度": "全く飲まない", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:00:00", "就寝時間": "1:00:00", "平均睡眠時間 (時間)": "4時間前後", "便通状況": "週に数回", "日々のストレス度": "2", "生理の有無": "有", "生理周期 (日)": "30", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "食べ物", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "アレルギー無し", "過去に治療した病気・事故 (病名・手術・通院歴)": "交通事故、高度異形成", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "夜食べない、1日1食、など", "ダイエット経験 (期間)": "6ヶ月などなど", "ファスティング経験": "年1〜2回", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "特になし", "サービス開始にあたり気になること": "特になし", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/24", "_name": "秋元 悠起子", "_index": 41}, {"お名前": "児玉　友美", "担当アテンダント名": "国生明香さん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/25 18:21:02", "フリガナ": "コダマ　トモミ", "性別": "女", "生年月日": "1974/09/21", "血液型": "A型", "身長 (cm)": "161", "体重 (kg)": "52", "ご職業": "会社員", "ご住所 (都道府県名)": "広島県", "ご住所 (市区町村以下)": "福山市駅家町中島655-6", "お電話番号": "09071365343", "E-mail": "puricoco@hotmail.com", "緊急時連絡先 (氏名)": "児玉　卓也", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "08019250736", "仕事の傾向 (複数選択可)": "デスクワーク, 家事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "8:00:00", "勤務時間 (終了)": "17:00:00", "休日（月に何日か等）": "年間113日(日・祝祭日・土曜日は2か月に1回ほど出勤あり)", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "他には無し", "片道所要時間 (分)": "10分", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ウォーキング", "メンテナンスの目的 (複数選択可)": "体質改善, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "千葉さんと未倭さんのお話を聞いて、受けてみたい！と思いました。", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "なし", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "4〜5回", "間食の頻度": "ほとんど無し", "好きな食べ物": "麺類、パン", "嫌いな食べ物": "パクチーなどの香菜", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "ヨーグルト", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "オーツミルク、コーヒー、ルイボスティー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "全く飲まない", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:00:00", "就寝時間": "23:30:00", "平均睡眠時間 (時間)": "6時間〜6.5時間", "便通状況": "毎日", "日々のストレス度": "4", "生理の有無": "無", "生理周期 (日)": "無し", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "無し", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "金属, その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "寒暖差、アトピー性皮膚炎", "過去に治療した病気・事故 (病名・手術・通院歴)": "無し", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "無し", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "無し", "ダイエット経験 (期間)": "無し", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "お昼休みのウォーキング", "サービス開始にあたり気になること": "朝起きられるか。", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/25", "_name": "児玉　友美", "_index": 42}, {"お名前": "小林　美紀", "担当アテンダント名": "さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/26 16:29:41", "フリガナ": "コバヤシ　ミキ", "性別": "女", "生年月日": "1984/06/09", "血液型": "A型", "身長 (cm)": "161", "体重 (kg)": "47", "ご職業": "会社員", "ご住所 (都道府県名)": "福島県", "ご住所 (市区町村以下)": "いわき市平字大館34", "お電話番号": "09043180762", "E-mail": "dream_0107come@yahoo.co.jp", "緊急時連絡先 (氏名)": "小林　智厚", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "08018204483", "仕事の傾向 (複数選択可)": "デスクワーク, その他", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "接客", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "17:00:00", "休日（月に何日か等）": "2日", "通勤手段 (複数選択可)": "車, 徒歩", "通勤手段 (その他)": "自動車", "片道所要時間 (分)": "5分", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ヨガ", "メンテナンスの目的 (複数選択可)": "体質改善", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "自分が変わりたいと思った", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "Instagram", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "15回", "間食の頻度": "2回", "好きな食べ物": "チョコレート", "嫌いな食べ物": "特になし", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "緑茶、コーヒー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "全く飲まない", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:00:00", "就寝時間": "22:00:00", "平均睡眠時間 (時間)": "8時間", "便通状況": "週に数回", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "28日", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "無", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "寒冷蕁麻疹", "過去に治療した病気・事故 (病名・手術・通院歴)": "子宮頸がん円錐手術", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "無", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "無", "ダイエット経験 (期間)": "無", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "規則正しい生活リズム", "サービス開始にあたり気になること": "今はないですが、資料をしっかり確認して取り組みたいと思います", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/26", "_name": "小林　美紀", "_index": 43}, {"お名前": "丸山怜華", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "一期生", "回答日": "2026/02/26 18:53:25", "フリガナ": "マルヤマレイカ", "性別": "女", "生年月日": "1991/08/18", "血液型": "B型", "身長 (cm)": "163", "体重 (kg)": "49", "ご職業": "小学校教諭", "ご住所 (都道府県名)": "北海道", "ご住所 (市区町村以下)": "富良野市錦町12-20ガーデンヒルズふらのII201", "お電話番号": "09052277249", "E-mail": "charaaaman888@yahoo.co.jp", "緊急時連絡先 (氏名)": "丸山貴大", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09037778395", "仕事の傾向 (複数選択可)": "デスクワーク, 立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "8:05:00", "勤務時間 (終了)": "16:35:00", "休日（月に何日か等）": "土日祝日", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "5分", "運動習慣": "ほとんどしない", "定期的に行っている運動の内容": "ヨガはほぼ毎朝やってます", "メンテナンスの目的 (複数選択可)": "その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "今の仕事をやめて企業したいと考えていて、強運になり、直感力を磨きたい", "メンテナンスを受けようと思ったきっかけ": "1人でファスティングをやってみたが、準備食や回復食がわからなかったので学びたいと思った。みわさんと千葉さんの考えにいつも共感していて、ここで学びたいと思った。", "来店・申込のきっかけ": "その他", "紹介者名 (ご紹介の場合)": "千葉さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "直接誘われたわけではないのですが、千葉さんのアナウンスを聞いて知ったのがきっかけです。", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "週１から2回", "間食の頻度": "週３くらい", "好きな食べ物": "お米、パン、卵", "嫌いな食べ物": "わさび、なす、しいたけ、しめじ", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "納豆", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "カフェオレ", "カフェイン摂取頻度": "毎日", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:30:00", "就寝時間": "21:00:00", "平均睡眠時間 (時間)": "８時間", "便通状況": "毎日", "日々のストレス度": "5", "生理の有無": "有", "生理周期 (日)": "28日", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "低血圧", "常備薬・普段飲んでいる薬": "ニキビができたとき、抗生剤", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "無月経", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "ありません、", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "食事制限と運動", "ダイエット経験 (期間)": "三年間（高校生部活時代）", "ファスティング経験": "年1〜2回", "ファスティング時に気になった症状・不安点": "眠れない、低血糖", "健康づくり・ダイエットのために行っていること": "水や添加物に気をつける。ダイエットで体調崩したのでもうやらない。食べたいものを食べてストレスを溜めない。ヨガ瞑想ファスティング", "サービス開始にあたり気になること": "教員のため、給食があります。昼だけ食べる減食（麺パンの日あり）は大丈夫か。", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/26", "_name": "丸山怜華", "_index": 44}, {"お名前": "城戸直義", "担当アテンダント名": "さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/26 19:23:05", "フリガナ": "キドナオヨシ", "性別": "男", "生年月日": "1975/09/09", "血液型": "A型", "身長 (cm)": "172", "体重 (kg)": "60", "ご職業": "会社員", "ご住所 (都道府県名)": "東京都", "ご住所 (市区町村以下)": "世田谷区弦巻2−14−13", "お電話番号": "070−8996−0794", "E-mail": "naoyoshi.kido@gmail.com", "緊急時連絡先 (氏名)": "城戸紗知子", "緊急時連絡先 (続柄)": "妻", "緊急時連絡先 (電話番号)": "080-4779-4031", "仕事の傾向 (複数選択可)": "デスクワーク", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "18:00:00", "休日（月に何日か等）": "月に8日", "通勤手段 (複数選択可)": "電車, 徒歩", "通勤手段 (その他)": "上記の通り", "片道所要時間 (分)": "40分", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "テニス、筋トレ", "メンテナンスの目的 (複数選択可)": "体質改善, ファスティングをしてみたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "断食の効果を身をもって体感し、最強運を手に入れる。", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "千葉修司さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "週に2回", "間食の頻度": "なし", "好きな食べ物": "寿司", "嫌いな食べ物": "ない", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "豆腐、納豆、ヨーグルト", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "酵素ドリンク、ワイン、珈琲", "カフェイン摂取頻度": "毎日", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:00:00", "就寝時間": "22:00:00", "平均睡眠時間 (時間)": "7時間", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "無", "生理周期 (日)": "なし", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "なし", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "なし", "ダイエット経験 (期間)": "なし", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "筋トレ、テニス", "サービス開始にあたり気になること": "身長172cm、体重60kg、体脂肪率16％です。この1年筋トレに励み、かなり全身の筋肉がついてきたので、筋力を落としたくありません。5日の断食は筋力を落とす可能性が高いのでは心配しています。その際に、2日や3日間の断食に短縮することを考えていますが、いかがでしょうか。よろしくお願いします。", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/03/03", "_name": "城戸直義", "_index": 45}, {"お名前": "長谷川啓子", "担当アテンダント名": "國生明香さん→間違えていたらすみません", "どのタイミングでの参加か （0期生、1期生など）": "１期生", "回答日": "2026/02/26 20:27:46", "フリガナ": "ハセガワケイコ", "性別": "女", "生年月日": "", "血液型": "O型", "身長 (cm)": "158.5", "体重 (kg)": "61kg", "ご職業": "会社員", "ご住所 (都道府県名)": "大阪府", "ご住所 (市区町村以下)": "箕面市", "お電話番号": "08024437673", "E-mail": "rassana.churiputa.aliamal@gmail.com", "緊急時連絡先 (氏名)": "長谷川純", "緊急時連絡先 (続柄)": "子", "緊急時連絡先 (電話番号)": "08019882944", "仕事の傾向 (複数選択可)": "肉体労働", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "8:30:00", "勤務時間 (終了)": "17:10:00", "休日（月に何日か等）": "8", "通勤手段 (複数選択可)": "自転車", "通勤手段 (その他)": "自転車", "片道所要時間 (分)": "10分", "運動習慣": "ほとんどしない", "定期的に行っている運動の内容": "たまにウォーキングします", "メンテナンスの目的 (複数選択可)": "痩せたい, その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "人生好転", "メンテナンスを受けようと思ったきっかけ": "このチャンスを逃したら後悔すると思いました", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "千葉修司さん、旦花未倭さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "余りないです", "間食の頻度": "食後に良くします", "好きな食べ物": "甘いもの、果物、野菜", "嫌いな食べ物": "余りないです", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "果物、ナッツ、干し芋、クッキー、チョコレート", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "ルイボスティー", "カフェイン摂取頻度": "全く飲まない", "飲酒頻度": "全く飲まない", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:50:00", "就寝時間": "23:00:00", "平均睡眠時間 (時間)": "6", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "無", "生理周期 (日)": "ありません", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "高血圧", "常備薬・普段飲んでいる薬": "特にありません", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "大きなものはありません", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "血糖値測定は定期的にしています", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "食生活改善", "ダイエット経験 (期間)": "今も意識しているつもりです", "ファスティング経験": "それ以上", "ファスティング時に気になった症状・不安点": "プチ断食しかした事がなく、初めて５日間に挑戦します", "健康づくり・ダイエットのために行っていること": "夕食は食べない日が多いです", "サービス開始にあたり気になること": "特にありません", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/26", "_name": "長谷川啓子", "_index": 46}, {"お名前": "浅場千裕", "担当アテンダント名": "國生明香", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/27 1:19:03", "フリガナ": "アサバチヒロ", "性別": "女", "生年月日": "1983/07/12", "血液型": "O型", "身長 (cm)": "154", "体重 (kg)": "50", "ご職業": "ライバー", "ご住所 (都道府県名)": "京都府", "ご住所 (市区町村以下)": "京都市伏見区深草大亀谷大山町13-1ネオグランドール伏見258", "お電話番号": "09050981471", "E-mail": "chicchi07121129@gmail.com", "緊急時連絡先 (氏名)": "浅場陽色菜", "緊急時連絡先 (続柄)": "娘", "緊急時連絡先 (電話番号)": "070 7562 1749", "仕事の傾向 (複数選択可)": "その他", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "座って何時間も話す", "勤務時間 (開始)": "12:00:00", "勤務時間 (終了)": "0:00:00", "休日（月に何日か等）": "８日", "通勤手段 (複数選択可)": "徒歩", "通勤手段 (その他)": "自宅が職場", "片道所要時間 (分)": "0", "運動習慣": "ほとんどしない", "定期的に行っている運動の内容": "前はキックボクシング習っていたけど今はほとんど運動できてない", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "人生また更にステップアップしたいから", "メンテナンスを受けようと思ったきっかけ": "みわさんと千葉さんの大阪セミナー", "来店・申込のきっかけ": "その他", "紹介者名 (ご紹介の場合)": "なし", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "大阪のセミナーとzoom説明会", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "週2くらい", "間食の頻度": "１日に1回ある時ない時", "好きな食べ物": "お肉お寿司野菜", "嫌いな食べ物": "焼いたレバー", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "ミルクティー", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "12:00:00", "就寝時間": "4:00:00", "平均睡眠時間 (時間)": "５時間とかバラバラ", "便通状況": "便秘薬使用", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "27", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "低血圧", "常備薬・普段飲んでいる薬": "漢方やマグミット", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "花粉、犬猫、ハウスダスト", "過去に治療した病気・事故 (病名・手術・通院歴)": "虚血性腸炎", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "おうちで毎日運動", "ダイエット経験 (期間)": "3ケ月", "ファスティング経験": "年1〜2回", "ファスティング時に気になった症状・不安点": "1回だけ自分でして上手くいかなかった。フラフラになった", "健康づくり・ダイエットのために行っていること": "野菜を食べる。サプリを飲む", "サービス開始にあたり気になること": "サポートはどんな感じでして貰えるのか", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "未確認", "ヒアリング実施日": "2026/02/26", "_name": "浅場千裕", "_index": 47}, {"お名前": "森平泰子", "担当アテンダント名": "国生明香さん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/27 11:17:24", "フリガナ": "モリヒラヤスコ", "性別": "女", "生年月日": "1976/05/02", "血液型": "O型", "身長 (cm)": "160", "体重 (kg)": "54", "ご職業": "美容師", "ご住所 (都道府県名)": "岡山県", "ご住所 (市区町村以下)": "総社市溝口228", "お電話番号": "09010104147", "E-mail": "yasuko_o.h.502@docomo.ne.jp", "緊急時連絡先 (氏名)": "森平年昭", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09073728473", "仕事の傾向 (複数選択可)": "立ち仕事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "8:30:00", "勤務時間 (終了)": "18:30:00", "休日（月に何日か等）": "6日／月", "通勤手段 (複数選択可)": "徒歩", "通勤手段 (その他)": "徒歩", "片道所要時間 (分)": "0", "運動習慣": "あまりしない", "定期的に行っている運動の内容": "ウォーキング", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, ファスティングをしてみたい, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "残りの人生、このままでは嫌だなと思った", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "千葉さんInstagram→旦花さんInstagram", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "3〜4回程度", "間食の頻度": "時々", "好きな食べ物": "イタリアン", "嫌いな食べ物": "貝類", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコレート", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "コーヒー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:30:00", "就寝時間": "0:00:00", "平均睡眠時間 (時間)": "6時間", "便通状況": "毎日", "日々のストレス度": "4", "生理の有無": "有", "生理周期 (日)": "28〜30", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "無し", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "無し", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "無し", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "ウォーキング", "ダイエット経験 (期間)": "３年", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "食べ過ぎない", "サービス開始にあたり気になること": "ファスティングが正しくできるか不安 アテンダント養成とは？", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/27", "_name": "森平泰子", "_index": 48}, {"お名前": "濱田香鈴", "担当アテンダント名": "く國生さやかさん、", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/27 12:02:28", "フリガナ": "ハマダカリン", "性別": "女", "生年月日": "1973/09/01", "血液型": "B型", "身長 (cm)": "163", "体重 (kg)": "47", "ご職業": "サービス業", "ご住所 (都道府県名)": "京都府", "ご住所 (市区町村以下)": "舞鶴市伊佐津36-1-301", "お電話番号": "09039263516", "E-mail": "lucky.girl.karin0720@gmail.com", "緊急時連絡先 (氏名)": "濱田初夏", "緊急時連絡先 (続柄)": "娘", "緊急時連絡先 (電話番号)": "07083442942", "仕事の傾向 (複数選択可)": "デスクワーク, 立ち仕事, 肉体労働, 家事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "5:20:00", "勤務時間 (終了)": "23:00:00", "休日（月に何日か等）": "0〜7", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "なし", "片道所要時間 (分)": "3時間", "運動習慣": "あまりしない", "定期的に行っている運動の内容": "簡単な動き", "メンテナンスの目的 (複数選択可)": "体質改善", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "人生開運したいから", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "未倭さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "0〜5", "間食の頻度": "毎日", "好きな食べ物": "レンコン", "嫌いな食べ物": "噛みきれないもの", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "せんべい", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "水", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "全く飲まない", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "22:00:00", "就寝時間": "5:30:00", "平均睡眠時間 (時間)": "5〜6", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "無", "生理周期 (日)": "なし", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "なし", "過去に治療した病気・事故 (病名・手術・通院歴)": "貧血、バセドウ", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "貧血", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "なし", "ダイエット経験 (期間)": "なし", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "低血糖", "健康づくり・ダイエットのために行っていること": "腸活、サプリメントを取る、ミネラルを摂る", "サービス開始にあたり気になること": "353のリズムだけなのか知りたいです。", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/27", "_name": "濱田香鈴", "_index": 49}, {"お名前": "榎木彩香", "担当アテンダント名": "國生明香さん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/27 13:17:25", "フリガナ": "エノキアヤカ", "性別": "女", "生年月日": "1987/07/30", "血液型": "O型", "身長 (cm)": "157", "体重 (kg)": "47㌔（妊娠前体重）", "ご職業": "保険代理店勤務（副業で腸活サロン手伝い）", "ご住所 (都道府県名)": "鹿児島県", "ご住所 (市区町村以下)": "鹿児島市原良4丁目24-19", "お電話番号": "09030162219", "E-mail": "aya0730rin@gmail.com", "緊急時連絡先 (氏名)": "榎木啓人", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "08017296422", "仕事の傾向 (複数選択可)": "デスクワーク", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "17:00:00", "休日（月に何日か等）": "土日祝休み（4月中旬より産育休予定）", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "車", "片道所要時間 (分)": "10", "運動習慣": "ほとんどしない", "定期的に行っている運動の内容": "公園で子供と遊ぶくらい", "メンテナンスの目的 (複数選択可)": "その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "運良くなりたい", "メンテナンスを受けようと思ったきっかけ": "運が100%と聞いて運で生きると決めたから。", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "インスタグラム", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "5回くらい", "間食の頻度": "午後に2.3回", "好きな食べ物": "さつま芋", "嫌いな食べ物": "パクチー、シナモン", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "芋、職場でもらうお土産", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "水", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "7:00:00", "就寝時間": "23:00:00", "平均睡眠時間 (時間)": "7時間から8時間", "便通状況": "週に数回", "日々のストレス度": "2", "生理の有無": "有", "生理周期 (日)": "29日", "妊娠経験の有無": "有", "現在妊娠しているか": "はい", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "なし", "過去に治療した病気・事故 (病名・手術・通院歴)": "20歳の時に扁桃腺摘出手術", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "なし", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "腸活（ファスティング）", "ダイエット経験 (期間)": "3ヶ月", "ファスティング経験": "年3〜4回", "ファスティング時に気になった症状・不安点": "低血糖", "健康づくり・ダイエットのために行っていること": "死菌体の乳酸菌の接種と体からNOが発生する寝具と下着を使用。", "サービス開始にあたり気になること": "授乳期間終了後にできる日を楽しみにしてます(^^)", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/26", "_name": "榎木彩香", "_index": 50}, {"お名前": "田中淳子", "担当アテンダント名": "國生明香さん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/27 18:05:33", "フリガナ": "タナカジュンコ", "性別": "女", "生年月日": "1974/07/22", "血液型": "A型", "身長 (cm)": "164", "体重 (kg)": "45", "ご職業": "ヨガインストラクター", "ご住所 (都道府県名)": "大阪府", "ご住所 (市区町村以下)": "池田市満寿美町6-4", "お電話番号": "09085725788", "E-mail": "jun722.natural@gmail.com", "緊急時連絡先 (氏名)": "田中優子", "緊急時連絡先 (続柄)": "姉", "緊急時連絡先 (電話番号)": "08053362038", "仕事の傾向 (複数選択可)": "肉体労働", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "16:00:00", "休日（月に何日か等）": "4日", "通勤手段 (複数選択可)": "自転車, 電車, 徒歩", "通勤手段 (その他)": "電車", "片道所要時間 (分)": "1時間", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ヨガ", "メンテナンスの目的 (複数選択可)": "体質改善, ファスティングをしてみたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "肌荒れをすることがあるので改善出来ればと思います", "メンテナンスを受けようと思ったきっかけ": "千葉修二さんからのご紹介です", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "千葉修二さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "４回", "間食の頻度": "一日一回", "好きな食べ物": "パン、パスタ", "嫌いな食べ物": "揚げ物", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "和菓子", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "コーヒー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:30:00", "就寝時間": "22:00:00", "平均睡眠時間 (時間)": "7時間", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "無", "生理周期 (日)": "無し", "妊娠経験の有無": "無", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "無し", "アレルギーの有無": "有", "アレルギーの種類 (複数選択可)": "金属", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "ピアスの金属アレルギー", "過去に治療した病気・事故 (病名・手術・通院歴)": "なし", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "なし", "ダイエット経験": "無", "ダイエット経験 (方法・種類)": "なし", "ダイエット経験 (期間)": "なし", "ファスティング経験": "経験なし", "ファスティング時に気になった症状・不安点": "なし", "健康づくり・ダイエットのために行っていること": "ヨガ", "サービス開始にあたり気になること": "体重を維持したいです", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/03/01", "_name": "田中淳子", "_index": 51}, {"お名前": "安次富愛", "担当アテンダント名": "國生明香さん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/28 15:47:52", "フリガナ": "アシトミイツミ", "性別": "女", "生年月日": "1987/07/02", "血液型": "O型", "身長 (cm)": "163", "体重 (kg)": "47", "ご職業": "セラピスト", "ご住所 (都道府県名)": "沖縄県", "ご住所 (市区町村以下)": "北谷町字吉原464-6", "お電話番号": "09027183381", "E-mail": "en.laulea@gmail.com", "緊急時連絡先 (氏名)": "安次富和美", "緊急時連絡先 (続柄)": "母", "緊急時連絡先 (電話番号)": "09068603913", "仕事の傾向 (複数選択可)": "デスクワーク, 外歩きが多い, 立ち仕事, 家事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "5:30:00", "勤務時間 (終了)": "21:30:00", "休日（月に何日か等）": "月に", "通勤手段 (複数選択可)": "自転車", "通勤手段 (その他)": "徒歩", "片道所要時間 (分)": "バラバラです", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "サイクリング、ジムワーク、ボール遊び", "メンテナンスの目的 (複数選択可)": "その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "細胞活性、マインドデトックス", "メンテナンスを受けようと思ったきっかけ": "信頼してる方々と、1ヶ月間同じ環境/空間(zoomになりますが)の中でご一緒させていただける事にお金で買えない価値を感じて、0期生お申し込みの時から参加希望でした。今回、参加させていただけるタイミングに感謝です。よろしくお願い致します。", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "旦花未倭さん", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "4回ほど", "間食の頻度": "基本的に1日1回", "好きな食べ物": "アボカド、フルーツ、お味噌汁", "嫌いな食べ物": "揚げ物、生クリーム", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "ナッツ類、海苔、干し芋など", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "オーツラテ", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "付き合い程度", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:00:00", "就寝時間": "23:00:00", "平均睡眠時間 (時間)": "5〜6時間", "便通状況": "毎日", "日々のストレス度": "2", "生理の有無": "有", "生理周期 (日)": "28", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "なし", "過去に治療した病気・事故 (病名・手術・通院歴)": "手術経験はありませんが、病気はあります", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "お食事、血流を整える事", "ダイエット経験 (期間)": "集中的に期間を設けてしたこと無く、身体を整えるという意味では毎日ダイエット(デトックス)は心掛けています", "ファスティング経験": "それ以上", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "食事の摂り方、身体のバイオリズム(体内時計)、起床時に瞑想、お風呂の後にストレッチ", "サービス開始にあたり気になること": "とても楽しみにしています", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/03/03", "_name": "安次富愛", "_index": 52}, {"お名前": "小松愛美", "担当アテンダント名": "さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "一期生", "回答日": "2026/02/28 21:44:10", "フリガナ": "コマツナルミ", "性別": "女", "生年月日": "1996/11/09", "血液型": "A型", "身長 (cm)": "161", "体重 (kg)": "49", "ご職業": "リラクゼーション", "ご住所 (都道府県名)": "愛媛県", "ご住所 (市区町村以下)": "新居浜市宇高町5-11-7", "お電話番号": "09094586918", "E-mail": "na.chiba98479@gmail.com", "緊急時連絡先 (氏名)": "小松謙吾", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "08056662172", "仕事の傾向 (複数選択可)": "デスクワーク, 肉体労働, 家事", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "17:30:00", "休日（月に何日か等）": "月4〜7回", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "なし", "片道所要時間 (分)": "10分", "運動習慣": "定期的に行っている", "定期的に行っている運動の内容": "ウォーキング、ジョギング", "メンテナンスの目的 (複数選択可)": "体質改善, 前向きになりたい", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "変わりたい！", "来店・申込のきっかけ": "SNS", "紹介者名 (ご紹介の場合)": "いません", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "週1〜2", "間食の頻度": "仕事上合間にチョコなど食べる", "好きな食べ物": "いちご", "嫌いな食べ物": "にんじん", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "コーヒー", "カフェイン摂取頻度": "毎日", "飲酒頻度": "週1〜2回", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "6:45:00", "就寝時間": "22:30:00", "平均睡眠時間 (時間)": "7〜8時間", "便通状況": "毎日", "日々のストレス度": "2", "生理の有無": "有", "生理周期 (日)": "30日", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "正常", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "花粉症", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "事故、手術経験アリ", "現在治療中の病気・事故": "無", "現在治療中の病気・事故 (通院先)": "なし", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "食事制限など", "ダイエット経験 (期間)": "1ヶ月など", "ファスティング経験": "年1〜2回", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "ウォーキング、自然に触れる", "サービス開始にあたり気になること": "特にありません", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/28", "_name": "小松愛美", "_index": 53}, {"お名前": "知念亜梨紗", "担当アテンダント名": "さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "2026/02/28 23:04:39", "フリガナ": "チネンアリサ", "性別": "女", "生年月日": "1986/06/11", "血液型": "O型", "身長 (cm)": "154", "体重 (kg)": "53", "ご職業": "講師", "ご住所 (都道府県名)": "沖縄県", "ご住所 (市区町村以下)": "中頭郡読谷村字渡具知222", "お電話番号": "08067369687", "E-mail": "arimukat1207@gmail.com", "緊急時連絡先 (氏名)": "知念巧", "緊急時連絡先 (続柄)": "夫", "緊急時連絡先 (電話番号)": "09064609492", "仕事の傾向 (複数選択可)": "デスクワーク", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "9:00:00", "勤務時間 (終了)": "20:00:00", "休日（月に何日か等）": "10", "通勤手段 (複数選択可)": "車", "通勤手段 (その他)": "なし", "片道所要時間 (分)": "不定", "運動習慣": "あまりしない", "定期的に行っている運動の内容": "なし", "メンテナンスの目的 (複数選択可)": "痩せたい, 体質改善, その他", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "整える", "メンテナンスを受けようと思ったきっかけ": "尊敬している方が先にやっているので、模倣することにしました。", "来店・申込のきっかけ": "紹介", "紹介者名 (ご紹介の場合)": "矢島初実", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "10", "間食の頻度": "バラバラだが、お菓子を食べることが多い", "好きな食べ物": "寿司", "嫌いな食べ物": "香草", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "チョコ", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "コーヒー", "カフェイン摂取頻度": "週に数回", "飲酒頻度": "全く飲まない", "喫煙": "吸わない", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "5:50:00", "就寝時間": "23:30:00", "平均睡眠時間 (時間)": "5〜6時間", "便通状況": "毎日", "日々のストレス度": "3", "生理の有無": "有", "生理周期 (日)": "28", "妊娠経験の有無": "有", "現在妊娠しているか": "いいえ", "血圧": "低血圧", "常備薬・普段飲んでいる薬": "なし", "アレルギーの有無": "無", "アレルギーの種類 (複数選択可)": "その他", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "無し", "過去に治療した病気・事故 (病名・手術・通院歴)": "急性骨髄性白血病/憩室炎", "現在治療中の病気・事故": "有", "現在治療中の病気・事故 (通院先)": "婦人科定期検診", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "有", "ダイエット経験 (方法・種類)": "16時間断食", "ダイエット経験 (期間)": "3ヶ月を何回か", "ファスティング経験": "年1〜2回", "ファスティング時に気になった症状・不安点": "低血糖", "健康づくり・ダイエットのために行っていること": "早歩き", "サービス開始にあたり気になること": "早起きの継続！", "ファスティング・減食は自己責任で行う旨への同意": "同意する", "不安や体調変化があった際の相談案内の確認": "確認した", "ヒアリング実施日": "2026/02/28", "_name": "知念亜梨紗", "_index": 54}, {"お名前": "岡田千寿子", "担当アテンダント名": "さやかさん", "どのタイミングでの参加か （0期生、1期生など）": "1期生", "回答日": "", "フリガナ": "", "性別": "", "生年月日": "", "血液型": "", "身長 (cm)": "", "体重 (kg)": "", "ご職業": "", "ご住所 (都道府県名)": "", "ご住所 (市区町村以下)": "", "お電話番号": "", "E-mail": "", "緊急時連絡先 (氏名)": "", "緊急時連絡先 (続柄)": "", "緊急時連絡先 (電話番号)": "", "仕事の傾向 (複数選択可)": "", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)": "", "勤務時間 (開始)": "", "勤務時間 (終了)": "", "休日（月に何日か等）": "", "通勤手段 (複数選択可)": "", "通勤手段 (その他)": "", "片道所要時間 (分)": "", "運動習慣": "", "定期的に行っている運動の内容": "", "メンテナンスの目的 (複数選択可)": "", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)": "", "メンテナンスを受けようと思ったきっかけ": "", "来店・申込のきっかけ": "", "紹介者名 (ご紹介の場合)": "", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)": "", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり": "", "間食の頻度": "", "好きな食べ物": "", "嫌いな食べ物": "", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等": "", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等": "", "カフェイン摂取頻度": "", "飲酒頻度": "", "喫煙": "", "喫煙する場合 (1日あたり ○本)": "", "起床時間": "", "就寝時間": "", "平均睡眠時間 (時間)": "", "便通状況": "", "日々のストレス度": "", "生理の有無": "", "生理周期 (日)": "", "妊娠経験の有無": "", "現在妊娠しているか": "", "血圧": "", "常備薬・普段飲んでいる薬": "", "アレルギーの有無": "", "アレルギーの種類 (複数選択可)": "", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)": "", "過去に治療した病気・事故 (病名・手術・通院歴)": "", "現在治療中の病気・事故": "", "現在治療中の病気・事故 (通院先)": "", "現在治療中の病気・事故 (病名・治療内容)": "", "ダイエット経験": "", "ダイエット経験 (方法・種類)": "", "ダイエット経験 (期間)": "", "ファスティング経験": "", "ファスティング時に気になった症状・不安点": "", "健康づくり・ダイエットのために行っていること": "", "サービス開始にあたり気になること": "", "ファスティング・減食は自己責任で行う旨への同意": "", "不安や体調変化があった際の相談案内の確認": "", "ヒアリング実施日": "", "_name": "岡田千寿子", "_index": 55}], "fieldNames": ["お名前", "担当アテンダント名", "どのタイミングでの参加か （0期生、1期生など）", "回答日", "フリガナ", "性別", "生年月日", "血液型", "身長 (cm)", "体重 (kg)", "ご職業", "ご住所 (都道府県名)", "ご住所 (市区町村以下)", "お電話番号", "E-mail", "緊急時連絡先 (氏名)", "緊急時連絡先 (続柄)", "緊急時連絡先 (電話番号)", "仕事の傾向 (複数選択可)", "仕事の傾向 (その他をご選択の場合、具体的にご記入ください)", "勤務時間 (開始)", "勤務時間 (終了)", "休日（月に何日か等）", "通勤手段 (複数選択可)", "通勤手段 (その他)", "片道所要時間 (分)", "運動習慣", "定期的に行っている運動の内容", "メンテナンスの目的 (複数選択可)", "メンテナンスの目的 (その他をご選択の場合、具体的にご記入ください)", "メンテナンスを受けようと思ったきっかけ", "来店・申込のきっかけ", "紹介者名 (ご紹介の場合)", "来店・申込のきっかけ (その他をご選択の場合、具体的にご記入ください)", "外食の頻度 (コンビニ・出前含む) 1ヶ月あたり", "間食の頻度", "好きな食べ物", "嫌いな食べ物", "頻繁に食べる食べ物 (嗜好品含む) 例：チョコ・チーズ・ポテトチップス等", "頻繁に飲む飲み物 (嗜好品含む) 例：牛乳・お酒・エナジードリンク等", "カフェイン摂取頻度", "飲酒頻度", "喫煙", "喫煙する場合 (1日あたり ○本)", "起床時間", "就寝時間", "平均睡眠時間 (時間)", "便通状況", "日々のストレス度", "生理の有無", "生理周期 (日)", "妊娠経験の有無", "現在妊娠しているか", "血圧", "常備薬・普段飲んでいる薬", "アレルギーの有無", "アレルギーの種類 (複数選択可)", "アレルギーの種類 (その他をご選択の場合、具体的にご記入ください)", "過去に治療した病気・事故 (病名・手術・通院歴)", "現在治療中の病気・事故", "現在治療中の病気・事故 (通院先)", "現在治療中の病気・事故 (病名・治療内容)", "ダイエット経験", "ダイエット経験 (方法・種類)", "ダイエット経験 (期間)", "ファスティング経験", "ファスティング時に気になった症状・不安点", "健康づくり・ダイエットのために行っていること", "サービス開始にあたり気になること", "ファスティング・減食は自己責任で行う旨への同意", "不安や体調変化があった際の相談案内の確認", "ヒアリング実施日"]}
+</script>
+</body>
+</html>
