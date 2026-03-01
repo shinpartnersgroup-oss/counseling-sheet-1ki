@@ -562,6 +562,7 @@
   </div>
   <button class="upload-btn" onclick="document.getElementById('fileInput').click()">CSV更新</button>
   <input type="file" id="fileInput" accept=".csv" style="display:none" onchange="handleFile(event)">
+  <button class="upload-btn" onclick="doLogout()" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.15);">ログアウト</button>
 </div>
 
 <div class="layout" id="layout">
@@ -1142,24 +1143,26 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ===== Startup ===== */
-const embeddedData = document.getElementById('embeddedData');
-if (embeddedData && embeddedData.textContent.trim()) {
-  try {
-    const data = JSON.parse(embeddedData.textContent.trim());
-    if (data.people && data.fieldNames) {
-      fieldNames = data.fieldNames;
-      allPeople = data.people.map((p, i) => ({ ...p, _dataIdx: p._index !== undefined ? p._index : i }));
-      assignGroups();
-      renderSidebar();
-      document.getElementById('uploadState').style.display = 'none';
-      document.getElementById('welcomeState').style.display = 'flex';
+document.addEventListener('DOMContentLoaded', function() {
+  const embeddedData = document.getElementById('embeddedData');
+  if (embeddedData && embeddedData.textContent.trim()) {
+    try {
+      const data = JSON.parse(embeddedData.textContent.trim());
+      if (data.people && data.fieldNames) {
+        fieldNames = data.fieldNames;
+        allPeople = data.people.map((p, i) => ({ ...p, _dataIdx: p._index !== undefined ? p._index : i }));
+        assignGroups();
+        renderSidebar();
+        document.getElementById('uploadState').style.display = 'none';
+        document.getElementById('welcomeState').style.display = 'flex';
+      }
+    } catch(e) {
+      console.error('Failed to load embedded data:', e);
     }
-  } catch(e) {
-    console.error('Failed to load embedded data:', e);
+  } else {
+    document.getElementById('uploadState').style.display = 'flex';
   }
-} else {
-  document.getElementById('uploadState').style.display = 'flex';
-}
+});
 </script>
 
 <script type="application/json" id="embeddedData">
@@ -1183,6 +1186,14 @@ function attemptLogin() {
 function showApp() {
   document.getElementById('loginOverlay').classList.add('hidden');
   document.getElementById('appContainer').classList.add('visible');
+}
+function doLogout() {
+  sessionStorage.removeItem('loggedIn');
+  document.getElementById('appContainer').classList.remove('visible');
+  document.getElementById('loginOverlay').classList.remove('hidden');
+  document.getElementById('loginId').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').textContent = '';
 }
 // Check session
 if (sessionStorage.getItem('loggedIn') === '1') {
